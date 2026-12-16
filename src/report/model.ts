@@ -266,7 +266,14 @@ function sectionMethod(investigation: Investigation): ReportSection {
     .map((entry) => `${entry.name} ${entry.version}`)
     .join(", ");
 
-  const profileRows = investigation.files.map((file) => [
+  const uniqueProfiles = investigation.files.filter(
+    (file, index, files) => files.findIndex((entry) => entry.profileId === file.profileId) === index,
+  );
+  const uniqueOperators = investigation.files.filter(
+    (file, index, files) => files.findIndex((entry) => entry.operator === file.operator) === index,
+  );
+
+  const profileRows = uniqueProfiles.map((file) => [
     file.operatorLabel,
     file.profileId,
     file.profileVersion,
@@ -276,7 +283,7 @@ function sectionMethod(investigation: Investigation): ReportSection {
     TIMEZONE_SOURCE_LABELS[file.timezoneSource],
   ]);
 
-  const mappingRows = investigation.files.map((file) => [
+  const mappingRows = uniqueOperators.map((file) => [
     file.operatorLabel,
     file.format === "pdf"
       ? "TİP, ARAYAN, ARANAN, YÖNLENDİRME, TARİH/SAAT, SÜRE"
@@ -302,8 +309,8 @@ function sectionMethod(investigation: Investigation): ReportSection {
           { header: "Profil sürümü", width: 12, align: "center" },
           { header: "Sözlük kimliği", width: 20 },
           { header: "Sözlük sürümü", width: 12, align: "center" },
-          { header: "Saat dilimi", width: 14 },
-          { header: "Saat dilimi kaynağı", width: 17 },
+          { header: "Saat dilimi", width: 16 },
+          { header: "Saat dilimi kaynağı", width: 16 },
         ],
         profileRows,
         { caption: "Tablo 3 — Kullanılan operatör profilleri ve sözlük sürümleri" },
@@ -319,10 +326,10 @@ function sectionMethod(investigation: Investigation): ReportSection {
       kind: "table",
       table: table(
         [
-          { header: "Dosya", width: 30 },
-          { header: "Saat dilimi", width: 16 },
-          { header: "Kaynak", width: 16 },
-          { header: "Açıklama", width: 38 },
+          { header: "Dosya", width: 28 },
+          { header: "Saat dilimi", width: 17 },
+          { header: "Kaynak", width: 15 },
+          { header: "Açıklama", width: 40 },
         ],
         investigation.files.map((file) => [
           file.fileName,
