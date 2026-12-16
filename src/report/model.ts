@@ -40,7 +40,8 @@ export const LEGAL_BASIS_NOTE =
   "Rapor, Bilirkişilik Yönetmeliği'nin 51. maddesi (görevlendirmenin kapsamı ve bilirkişiye " +
   "yöneltilen sorular) ve 56. maddesinin birinci fıkrası (raporda bulunması gereken unsurlar) ile " +
   "Adalet Bakanlığı Bilirkişilerin Uyacağı Rehber İlkeler ve Bilirkişi Raporlarında Bulunması " +
-  "Gereken Standartlar çerçevesinde düzenlenmiştir. Uygulama resmî bir şablon kullanmaz.";
+  "Gereken Standartlar esas alınarak düzenlenmiştir. Rapor, resmî bir şablon doldurularak değil, " +
+  "anılan unsurlar gözetilerek hazırlanmıştır.";
 
 export const NO_INTERPRETATION_NOTE =
   "Bu raporda kişiler arasındaki sosyal ilişki, suç, suçluluk, kimlik, hat sahipliği, konum veya " +
@@ -299,8 +300,9 @@ function sectionPlainSummary(context: BuildContext): ReportSection {
     period(line.firstRecordAt, line.lastRecordAt),
     formatNumber(line.typeCounts["sesli"] ?? 0),
     formatNumber(line.smsCount),
-    formatNumber(line.otherCount + line.mmsCount),
-    formatNumber(line.unknownDirectionCount),
+    formatNumber(line.mmsCount),
+    formatNumber(line.otherCount),
+    formatNumber(line.unknownTypeCount),
   ]);
 
   const issues: string[] = [];
@@ -347,11 +349,19 @@ function sectionPlainSummary(context: BuildContext): ReportSection {
             { header: "Dönem", width: 31 },
             { header: "Sesli", width: 8, align: "right" },
             { header: "SMS", width: 8, align: "right" },
+            { header: "MMS", width: 8, align: "right" },
             { header: "Diğer", width: 8, align: "right" },
-            { header: "Yönü belirsiz", width: 8, align: "right" },
+            { header: "Türü belirsiz", width: 9, align: "right" },
           ],
           lineRows,
         ),
+      },
+      {
+        kind: "paragraph",
+        text:
+          "Tablodaki tür sütunlarının toplamı hat bazındaki kayıt sayısına eşittir. Yön dağılımı " +
+          "Bölüm 6'da, ayrıntılı kayıt dökümleri Eklerde gösterilmiştir.",
+        strong: false,
       },
       {
         kind: "paragraph",
@@ -715,7 +725,11 @@ function sectionLines(context: BuildContext): ReportSection {
 
   investigation.lines.forEach((line, index) => {
     const files = line.fileIds.map((fileId) => fileNameOf(investigation, fileId));
-    const duration = durationStats(investigation.records.filter((record) => record.lineKey === line.key));
+    const duration = durationStats(
+      investigation.records.filter(
+        (record) => record.lineKey === line.key && record.recordType === "sesli",
+      ),
+    );
     blocks.push({ kind: "subheading", text: `6.${index + 1} Hat: ${displayNumber(line.display, line.e164)}` });
     blocks.push({
       kind: "table",
@@ -736,7 +750,7 @@ function sectionLines(context: BuildContext): ReportSection {
           "Arama süreleri",
           duration === null
             ? "Kaynakta süre bilgisi bulunamadı"
-            : `Toplam ${formatNumber(duration.totalSeconds)} sn; ortalama ${formatNumber(Math.round(duration.averageSeconds))} sn; en kısa ${formatNumber(duration.minSeconds)} sn; en uzun ${formatNumber(duration.maxSeconds)} sn (${formatNumber(duration.count)} kayıt)`,
+            : `Toplam ${formatNumber(duration.totalSeconds)} sn; ortalama ${formatNumber(Math.round(duration.averageSeconds))} sn; en kısa ${formatNumber(duration.minSeconds)} sn; en uzun ${formatNumber(duration.maxSeconds)} sn (${formatNumber(duration.count)} sesli kayıt)`,
         ],
         ["Yönü belirlenemeyen kayıt", formatNumber(line.unknownDirectionCount)],
         [
@@ -860,8 +874,16 @@ function sectionQuality(context: BuildContext): ReportSection {
   );
   const sameFileDuplicates = records.filter((record) => record.similarityGroupId !== null);
   const crossFile = records.filter((record) => record.crossFileGroupId !== null);
+  const unitSkipped = (file: (typeof investigation.files)[number]): number =>
+    file.units.reduce(
+      (sum, unit) => sum + unit.skippedReasons.reduce((total, reason) => total + reason.count, 0),
+      0,
+    );
   const skippedTotal = investigation.files.reduce(
-    (sum, file) => sum + file.manifest.ozet.atlanan_satir_sayisi,
+    (sum, file) => {
+      const fromUnits = unitSkipped(file);
+      return sum + (fromUnits > 0 ? fromUnits : file.manifest.ozet.atlanan_satir_sayisi);
+    },
     0,
   );
   const rejectedTotal = investigation.files.reduce(
@@ -888,7 +910,9 @@ function sectionQuality(context: BuildContext): ReportSection {
     formatNumber(file.manifest.ozet.kabul_edilen_kayit_sayisi),
     formatNumber(file.manifest.ozet.inceleme_gerektiren_kayit_sayisi),
     formatNumber(file.manifest.ozet.reddedilen_aday_sayisi),
-    formatNumber(file.manifest.ozet.atlanan_satir_sayisi),
+    formatNumber(
+      unitSkipped(file) > 0 ? unitSkipped(file) : file.manifest.ozet.atlanan_satir_sayisi,
+    ),
     formatNumber(file.errors.length),
   ]);
 
@@ -900,7 +924,9 @@ function sectionQuality(context: BuildContext): ReportSection {
       formatNumber(unit.acceptedCount),
       formatNumber(unit.reviewCount),
       formatNumber(unit.rejectedCandidateCount),
-      formatNumber(unit.skippedLineCount),
+      formatNumber(
+        unit.skippedReasons.reduce((sum, reason) => sum + reason.count, 0) || unit.skippedLineCount,
+      ),
       unit.skippedReasons.length === 0
         ? "—"
         : unit.skippedReasons.map((reason) => `${reason.reasonCode} (${reason.count})`).join(", "),
@@ -1057,7 +1083,8 @@ function sectionQuality(context: BuildContext): ReportSection {
     kind: "paragraph",
     text:
       "Tekrar veya benzerlik taşıyan kayıtlar silinmemiş, birleştirilmemiş veya düzeltilmemiştir. Her kayıt kendi " +
-      "kaynak konumuyla korunmuş; olası eşleşmeler yalnız işaretlenmiştir. Bu bölümdeki sayımlar, eklerde listelenen " +
+      "kaynak konumuyla korunmuş; olası eşleşmeler yalnız işaretlenmiştir. Tekrar uyarısı, grubun sonraki kaydına " +
+      "yazılır; gruptaki bütün kayıtlar ayrı satır olarak eklerde yer alır. Bu bölümdeki sayımlar, eklerde listelenen " +
       "kayıt sayısıyla aynı veri kümesinden üretilmiştir.",
   });
 

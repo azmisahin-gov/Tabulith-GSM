@@ -8,3 +8,6 @@ public/pdfjs/
 .env
 .env.*
 !.env.example
+
+# Yerel değerlendirme çıktıları (sentetik, depoya girmez)
+demo-cikti/

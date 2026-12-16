@@ -80,6 +80,70 @@ describe("Rapor modeli ve çıktılar", () => {
     expect(model.annexes).toHaveLength(3);
   });
 
+  it("özet tablosunda tür sütunları kayıt sayısına eşittir", async () => {
+    const { investigation, model } = await buildModel();
+    const section = model.sections.find((entry) => entry.id === "inceleme-ozeti");
+    const table = section?.blocks.find((block) => block.kind === "table");
+    expect(table?.kind).toBe("table");
+    if (table?.kind !== "table") return;
+
+    const header = table.table.columns.map((column) => column.header);
+    expect(header).toContain("MMS");
+    expect(header).not.toContain("Yönü belirsiz");
+    for (const row of table.table.rows) {
+      const total = Number(row[2]?.replace(/\./g, ""));
+      const types = row.slice(4).reduce((sum, value) => sum + Number(value.replace(/\./g, "")), 0);
+      expect(types).toBe(total);
+    }
+    const sumOfLines = table.table.rows.reduce((sum, row) => sum + Number(row[2]?.replace(/\./g, "")), 0);
+    expect(sumOfLines).toBe(investigation.totals.recordCount);
+  });
+
+  it("atlanan satır toplamları dosya ve kaynak birimi tablolarında tutarlıdır", async () => {
+    const { investigation, model } = await buildModel();
+    const section = model.sections.find((entry) => entry.id === "kalite");
+    const tables = (section?.blocks ?? []).filter((block) => block.kind === "table");
+    const fileTable = tables.find((block) => block.kind === "table" && block.table.caption?.includes("Dosya bazında"));
+    const unitTable = tables.find((block) => block.kind === "table" && block.table.caption?.includes("Kaynak birimi"));
+    expect(fileTable?.kind).toBe("table");
+    expect(unitTable?.kind).toBe("table");
+    if (fileTable?.kind !== "table" || unitTable?.kind !== "table") return;
+
+    const fileSkipped = fileTable.table.rows.reduce((sum, row) => sum + Number(row[5]?.replace(/\./g, "")), 0);
+    const unitSkipped = unitTable.table.rows.reduce((sum, row) => sum + Number(row[6]?.replace(/\./g, "")), 0);
+    expect(unitSkipped).toBe(fileSkipped);
+    expect(unitSkipped).toBeGreaterThan(0);
+
+    // Ham satır = aday + atlanan (bu veri kümesinde reddedilen aday yok).
+    for (const row of unitTable.table.rows) {
+      const raw = Number(row[1]?.replace(/\./g, ""));
+      const candidates = Number(row[2]?.replace(/\./g, ""));
+      const skipped = Number(row[6]?.replace(/\./g, ""));
+      expect(candidates + skipped).toBe(raw);
+    }
+    expect(investigation.totals.recordCount).toBeGreaterThan(0);
+  });
+
+  it("hat bazında arama süreleri yalnız sesli kayıtlardan hesaplanır", async () => {
+    const { investigation, model } = await buildModel();
+    const section = model.sections.find((entry) => entry.id === "hatlar");
+    const table = section?.blocks.find(
+      (block) => block.kind === "table" && block.table.caption?.includes("hattı özeti"),
+    );
+    expect(table?.kind).toBe("table");
+    if (table?.kind !== "table") return;
+    const durationRow = table.table.rows.find((row) => row[0] === "Arama süreleri");
+    const voiceCount = investigation.records.filter(
+      (record) => record.recordType === "sesli" && record.durationSeconds !== null,
+    ).length;
+    const lineVoice = investigation.records.filter(
+      (record) => record.lineKey === investigation.lines[0]?.key && record.recordType === "sesli",
+    ).length;
+    expect(durationRow?.[1]).toContain("sesli kayıt");
+    expect(durationRow?.[1]).toContain(`${lineVoice} sesli kayıt`);
+    expect(voiceCount).toBeGreaterThan(0);
+  });
+
   it("tablo numaraları sıralı ve tekildir", async () => {
     const { model } = await buildModel();
     const captions: string[] = [];
