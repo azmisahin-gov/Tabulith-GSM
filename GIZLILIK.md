@@ -90,6 +90,8 @@ SDK paketleri GitHub Release üzerinden indirilir ve `SHA256SUMS` ile doğrulan�
 
 ## 8. Sorumluluk sınırı
 
-Uygulama bir rapor **taslağı** üretir. Teknik tespitlerin doğruluğu, incelemenin kapsamı,
-mesleki değerlendirme ve raporun imzalanması bilirkişinin sorumluluğundadır. Uygulama hukuki
+Uygulama teknik incelemenin bütün bölümlerini ve kayıt eklerini hazırlar. Nihai rapor etiketi
+yalnız bilirkişi son kontrolü ve benimseme onaylarından sonra verilir; imza alanı boş kalır.
+Teknik tespitlerin doğruluğu, incelemenin kapsamı, mesleki değerlendirme ve raporun imzalanması
+bilirkişinin sorumluluğundadır. Uygulama hukuki
 nitelendirme veya suç değerlendirmesi yapmaz.

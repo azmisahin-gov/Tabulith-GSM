@@ -50,11 +50,13 @@ Her dosya kartında şunları görürsünüz:
 Hedef hat, kaynak profilin tanımladığı belge bilgisine göre (arayan alanının en sık değeri)
 belirlenir. Karşı numara hedef hat sayılmaz.
 
-- **Güven: yüksek** — hat otomatik doğrulanmış sayılır; yine de kontrol edin.
-- **Güven: orta / düşük / hat tespit edilemedi** — **"Hattı doğrula"** düğmesine basın veya
+- **Güven: yüksek** — tespit yalnız bir öneridir; yine de kontrol edip doğrulamalısınız.
+- **Güven: orta / düşük / hat tespit edilemedi** — hattı kontrol edin, gerekirse
   **"Hattı değiştir"** ile doğru numarayı yazın.
 
-Hat doğrulanmadan rapor nihai olarak işaretlenemez. Dosya kartındaki **Kaldır** düğmesi
+Her dosyada **"Hattı doğrula"** düğmesine basmalısınız. Otomatik doğrulama yoktur; hat
+doğrulanmadan rapor nihai olarak işaretlenemez. Hat tespit edilemeyen dosyalar kendi belirsiz
+anahtarıyla ayrı tutulur, farklı dosyaların kayıtları birleştirilmez. Dosya kartındaki **Kaldır** düğmesi
 dosyayı incelemeden çıkarır.
 
 ## 4. Özeti ve veri kalitesini inceleyin
@@ -98,7 +100,8 @@ alanlara uygular. **Önerileri kontrol etmeden bırakmayın**; metinde bulunmaya
 Ardından görev kapsamını değerlendirin:
 
 - **"Görevlendirme kapsamını yeterli buluyorum."** — mevcut belgelerle istenen inceleme
-  yapılabiliyor.
+  yapılabiliyor. Bu seçenekte kısa bir **gerekçe** yazmanız zorunludur; gerekçe rapora aynen
+  aktarılır.
 - **"Görev sınırları hakkında yazılı açıklama isteyeceğim."** — Bilirkişilik Yönetmeliği
   m. 51 ve 54 kapsamında değerlendirilir; rapor taslak kalır.
 - **"Henüz değerlendirmedim."** — rapor taslak kalır.
@@ -107,20 +110,37 @@ Görevlendirme metni "GSM kayıtlarının incelenmesi" gibi genel bir ifade içe
 şu uyarıyı gösterir ve rapora yazar:
 
 > Görevlendirme metninde incelemenin kapsamı ve cevaplanması gereken özel teknik sorular
-> ayrıntılı olarak belirtilmemiştir. Bilirkişilik Yönetmeliği'nin 51. ve 54. maddeleri ile
-> Bilirkişilik Daire Başkanlığının rehber ilkeleri çerçevesinde, görev sınırları hakkında
-> tereddüt bulunması hâlinde görevlendiren merciden yazılı açıklama istenmesi
-> değerlendirilmelidir.
+> ayrıntılı olarak belirtilmemiştir. Bilirkişilik Yönetmeliği'nin 51. maddesi ve 56. maddesinin
+> birinci fıkrası ile Adalet Bakanlığının 2025 tarihli rehber ilkeleri çerçevesinde, görev
+> sınırları hakkında tereddüt bulunması hâlinde görevlendiren merciden yazılı açıklama
+> istenmesi değerlendirilmelidir.
 
 Uygulama mahkemenin sormadığı soruları üretmez, görevlendirmeyi genişletmez ve görevlendirmenin
 hukuken geçerli olup olmadığına karar vermez.
 
-## 7. Raporu önizleyin ve indirin
+## 7. Bilirkişi son kontrolünü tamamlayın
+
+**Bilirkişi son kontrolü ve benimseme** bölümünde beş onay bulunur. Hiçbiri otomatik
+işaretlenmez:
+
+1. İncelenen dosyaları ve dosyalarda tespit edilen GSM hatlarını kontrol ettim.
+2. Kayıt sayımlarını, kayıt türlerini ve yön sınıflandırmalarını kontrol ettim.
+3. Veri kalitesi uyarılarını ve incelemeye ayrılan kayıtları değerlendirdim.
+4. Raporun teknik yöntemini ve teknik sonuçlarını kontrol ettim.
+5. Bulguları kendi mesleki incelemem ve değerlendirmem olarak benimsiyorum.
+
+Durum göstergesi şu adımları izler: dosyalar işleniyor → teknik inceleme tamamlandı →
+bilirkişi kontrolü bekleniyor → kontrol edildi ve benimsendi → nihai rapor.
+
+## 8. Raporu önizleyin ve indirin
 
 **Rapor ve indirme** bölümünde rapor durumu gösterilir:
 
-- **NİHAİ RAPOR** — bütün resmî alanlar dolu, hatlar doğrulanmış, kapsam yeterli.
-- **TEKNİK İNCELEME TASLAĞI — NİHAİ DEĞİL** — eksikler listelenir.
+- **BİLİRKİŞİ RAPORU** — bütün resmî alanlar dolu, her dosyanın hattı doğrulanmış, kapsam
+  gerekçesiyle yeterli, son kontrol onayları tamam, kaynak muhasebesi tutarlı ve kayıt
+  konumları tam.
+- **TEKNİK İNCELEME TASLAĞI — NİHAİ DEĞİL** — eksikler listelenir; çıktılarda taslak ibaresi
+  bulunur ve nihai rapor olarak sunulamaz.
 
 Önizleme, indirilecek belgenin aynı içeriğini gösterir (eklerin tamamı PDF/DOCX içindedir;
 önizlemede eklerin ilk kayıtları gösterilir).
@@ -129,14 +149,14 @@ hukuken geçerli olup olmadığına karar vermez.
 
 | Dosya | İçerik |
 | --- | --- |
-| `Bilirkişi_Raporu.pdf` | Ana rapor + bütün ekler; A4, sayfa numaralı, tekrarlanan tablo başlıkları, boş imza alanı |
-| `Bilirkişi_Raporu.docx` | Düzenlenebilir rapor; aynı metin, başlıklar ve sonuçlar, ek tabloları |
-| `Ek-1_GSM_Kayit_Dokumu.xlsx` | Bütün kayıtların filtrelenebilir tablosu; hat bazında sayfalar |
+| `Bilirkisi_Raporu.pdf` | Ana rapor + bütün ekler; kapak, sayfa numaralı içindekiler, A4, tekrarlanan tablo başlıkları, boş imza alanı |
+| `Bilirkisi_Raporu.docx` | Düzenlenebilir rapor; aynı metin, başlıklar ve sonuçlar, Word içindekiler alanı, ek tabloları |
+| `Ek_GSM_Kayitlari.xlsx` | Bütün kayıtların filtrelenebilir tablosu; kayıt referansı, ham TİP/yön kodu, uyarı açıklaması, hat bazında sayfalar |
 
 Büyük dosyalarda PDF üretimi birkaç saniye sürebilir; işlem arka planda yürür, arayüz
 kilitlenmez.
 
-## 8. İncelemeyi temizleyin
+## 9. İncelemeyi temizleyin
 
 Raporu indirdikten sonra **"İncelemeyi temizle"** düğmesiyle:
 

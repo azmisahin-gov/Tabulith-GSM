@@ -87,20 +87,40 @@ report.worker.ts  pdf-lib · docx · SheetJS → indirilebilir dosyalar
 
 ### Rapor yapısı
 
-1. Görevlendirme ve incelemenin konusu (görevlendirme metni aynen; kapsam uyarısı)
-2. İncelenen belgeler (dosya adı, operatör, biçim, boyut, kapsam, hat, kayıt sayısı, SHA-256)
-3. İnceleme yöntemi (SDK/profil/sözlük sürümleri, alan eşlemesi, tarih-saat ve süre kuralları)
-4. Genel inceleme özeti (sayımlar, dönem, yön dağılımı, sınırlı grafikler)
-5. GSM hattı bazında inceleme (her hat ayrı alt bölüm)
-6. Teknik değerlendirme (yalnız doğrulanabilir teknik olgular)
-7. Veri kalitesi ve inceleme sınırları (uyarılar, kaynak muhasebesi, sayım karşılaştırması)
-8. Gerekçeli teknik sonuç
-9. **Ekler** — her hat ve kaynak dosya için ayrıntılı kayıt dökümü (yatay A4, tekrarlanan
-   tablo başlıkları, sayfa numaraları)
+0. Kapak ve **sayfa numaralı içindekiler**
+1. Görevlendirme ve incelemenin konusu (görevlendirme metni aynen; kapsam değerlendirmesi/uyarı)
+2. İncelemenin özeti (sade dilde hat bazında tablo ve öne çıkan veri kalitesi bulguları)
+3. İncelenen belgeler (dosya adı, operatör, biçim, boyut, kapsam, hat, kayıt sayısı, SHA-256)
+4. İnceleme yöntemi ve teknik dayanaklar (yardımcı yazılım, profil/sözlük sürümleri, alan
+   eşlemesi, saat dilimi kaynağı, kayıtların kanıt değeri sınırları)
+5. Genel inceleme özeti (sayımlar, dönem, yön dağılımı, sınırlı grafikler)
+6. GSM hattı bazında inceleme (her hat ayrı alt bölüm)
+7. Teknik bulgular ve değerlendirme (yalnız doğrulanabilir teknik olgular)
+8. Veri kalitesi ve inceleme sınırları (uyarılar ve kayıt referansları, dosya ve kaynak birimi
+   bazında muhasebe, atlama nedenleri, sayım karşılaştırması)
+9. Gerekçeli teknik sonuç
+10. **Ekler** — her hat ve kaynak dosya için ayrıntılı kayıt dökümü (yatay A4, tekrarlanan
+    tablo başlıkları, kayıt referansları, ham kodlar, durum/uyarı, kaynak dosya ve konumu)
+
+Her kayda rapor içinde tekil bir referans (`R-000001`) verilir; veri kalitesi bölümündeki
+uyarılar bu referanslarla eşleştirilir.
 
 Kapakta T.C. ve görevlendiren merci, dosya numarası, taraf bilgileri, görevlendirme tarihi ve
 süresi, inceleme konusu, bilirkişi bilgileri ve rapor tarihi bulunur. Bilirkişi imza alanı
 boş bırakılır.
+
+## Raporun niteliği
+
+Nihai PDF/DOCX bir ürün tanıtım belgesi değil, bilirkişinin kendi adına düzenlediği rapordur:
+
+- Kapakta yalnız T.C., görevlendiren merci, dosya bilgileri, inceleme konusu, bilirkişi bilgileri
+  ve rapor tarihi bulunur. Uygulama adı, sürümü, logosu veya "üretilmiştir" ifadesi kapakta yer
+  almaz.
+- Yöntem bölümünde kullanılan yardımcı yazılım ve SDK sürümü kısa ve tarafsız biçimde belirtilir;
+  "kayıtlar bilirkişi tarafından kontrol edilmiştir" ifadesi yalnız bilirkişi son kontrolü
+  tamamlandığında yazılır.
+- PDF/DOCX yazar (author) alanı yalnız nihai raporda bilirkişi adıdır; teknik oluşturucu bilgisi
+  gerçeğe uygun olarak korunur.
 
 ## Eksik bilgi ve taslak davranışı
 
@@ -111,9 +131,17 @@ bulunmaz. Uygulama bu bilgileri **uydurmaz**:
 - Hat tespiti güvenilir değilse kullanıcı hattı doğrulamalıdır.
 - Görev kapsamı değerlendirilmediyse veya "yazılı açıklama isteyeceğim" seçildiyse rapor
   `TEKNİK İNCELEME TASLAĞI — NİHAİ DEĞİL` olarak işaretlenir.
-- Nihai işaretleme yalnız bütün resmî alanlar dolu, hatlar doğrulanmış ve kapsam "yeterli"
-  olarak değerlendirilmişse mümkündür. Yine de rapor bilirkişinin kontrolü ve imzası için
-  hazırdır; sorumluluk bilirkişiye aittir.
+- Nihai işaretleme yalnız şu koşullarda mümkündür: bütün resmî alanlar dolu, her dosyanın
+  incelenen hattı bilirkişi tarafından doğrulanmış, görev kapsamı **gerekçesiyle** yeterli
+  bulunmuş, **bilirkişi son kontrolü ve benimseme onaylarının tamamı** verilmiş, kaynak
+  muhasebesi tutarlı ve kayıtların kaynak konumu tam.
+- Hat tespiti (arayan alanının en sık değeri) yalnız bir **öneridir**; yüksek güvende bile
+  otomatik doğrulanmış sayılmaz. Hat tespit edilemeyen dosyalar `belirsiz:<dosya>` anahtarıyla
+  ayrı tutulur; farklı dosyaların kayıtları yanlışlıkla birleştirilmez.
+- Bilirkişi son kontrolü beş ayrı onaydan oluşur (dosyalar/hatlar, sayımlar/sınıflandırma, veri
+  kalitesi, yöntem/sonuçlar, benimseme). Hiçbir onay otomatik işaretlenmez.
+- Yine de rapor bilirkişinin imzası için hazırdır; sorumluluk bilirkişiye aittir. İmza alanı boş
+  bırakılır.
 
 İsteğe bağlı olarak görevlendirme yazısının PDF'i yüklenebilir. Metinden çıkarılan değerler
 yalnız **öneri**dir, boş alanlara uygulanır ve kullanıcı tarafından doğrulanmalıdır.
@@ -157,7 +185,9 @@ Testler sentetik verilerle çalışır; depoda gerçek operatör kaydı bulunmaz
 - PDF sayfası / XLSX satırı kaynak izlenebilirliği
 - Bildirilen kayıt sayısı ile hesaplanan sayının karşılaştırılması
 - Tekrar işaretleme (silmeden), dosyalar arası olası eşleşme
-- Rapor bölümleri, taslak/nihai kuralları, eksik alan davranışı
+- Rapor bölümleri, içindekiler, tablo numaraları, taslak/nihai kuralları, eksik alan ve eksik
+  son kontrol davranışı, kapsam gerekçesi zorunluluğu, muhasebe/konum engelleri
+- Kayıt referanslarının PDF ve DOCX metninde eksiksiz bulunması
 - PDF (Türkçe karakter, sayfa numarası, eklerin tamamı), DOCX ve XLSX çıktılarının açılması
 - 1.900 + 5.000 + 300 = 7.200 kayıtlık iş yükü
 - Gizlilik taraması: izleme yok, harici URL yok, günlüğe kayıt verisi yazılmaz, tek `fetch`
@@ -192,15 +222,15 @@ Ayrıntılı açıklama: [`GIZLILIK.md`](GIZLILIK.md). Özet:
 
 Rapor yapısı aşağıdaki kaynaklara göre kurulmuştur:
 
-- Bilirkişilik Yönetmeliği m. 51 (görevlendirme kapsamı ve sorular), m. 54 (görev sınırları
-  konusunda açıklama isteme), m. 55 (raporda bulunması gereken asgari unsurlar)
+- Bilirkişilik Yönetmeliği m. 51 (görevlendirme kapsamı ve sorular) ve m. 56/1 (raporda
+  bulunması gereken unsurlar)
 - 6754 sayılı Bilirkişilik Kanunu m. 3 (bağımsızlık, tarafsızlık, görev sınırları, gizlilik,
   hukuki değerlendirme yapmama)
 - Adalet Bakanlığı Bilirkişilerin Uyacağı Rehber İlkeler ve Bilirkişi Raporlarında Bulunması
   Gereken Standartlar
 
-Uygulama resmî bir Bakanlık şablonu kullandığını iddia etmez; raporu Yönetmeliğin 55.
-maddesindeki unsurlara göre kurar. Görevlendirme metninde kapsam ve özel teknik sorular
+Uygulama resmî bir Bakanlık şablonu kullandığını iddia etmez; raporu Yönetmeliğin 56.
+maddesinin birinci fıkrasındaki unsurlara göre kurar. Görevlendirme metninde kapsam ve özel teknik sorular
 ayrıntılı değilse uygulama bunu gizlemez, kullanıcıya ve rapora uyarı olarak yazar; mahkemenin
 sormadığı soruları üretmez.
 

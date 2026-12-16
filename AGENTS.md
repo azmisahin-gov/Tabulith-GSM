@@ -49,8 +49,17 @@ Gerçek operatör kaydı, gerçek numara veya kişisel veri **commit edilmez**. 
 
 - Eksik resmî bilgi uydurulmaz; `[EKSİK — doldurulmalıdır]` olarak görünür ve rapor taslak
   kalır (`src/domain/official.ts`).
-- Kapsam tereddüdü varsa `SCOPE_WARNING` metni hem arayüzde hem raporda görünür.
+- Nihai etiket yalnız şu koşullarda verilir: resmî alanlar tam, her dosyanın hattı bilirkişi
+  tarafından doğrulanmış, kapsam gerekçesiyle yeterli, beş maddelik bilirkişi son kontrolü
+  tamam, muhasebe tutarlı, kaynak konumları tam. Otomatik onay yoktur.
+- Kapsam tereddüdü varsa `SCOPE_WARNING` (Yönetmelik m. 51 ve m. 56/1) hem arayüzde hem
+  raporda görünür.
+- Kapakta uygulama markası, sürüm veya "üretilmiştir" ifadesi bulunmaz. Yardımcı yazılım ve
+  SDK sürümü yalnız yöntem bölümünde belirtilir; "bilirkişi kontrol etmiştir" ifadesi yalnız
+  nihai raporda yer alır.
 - Hukuki nitelendirme, suç, kimlik, konum veya kişi ilişkisi değerlendirmesi eklenmez.
+- Kayıtlar `R-000001` biçiminde tekil referans alır; ekler ve veri kalitesi bölümü aynı
+  referansları kullanır.
 
 ## Sürüm kaynağı
 
