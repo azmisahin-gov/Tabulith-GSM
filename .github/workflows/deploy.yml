@@ -15,7 +15,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.check.outputs.enabled }}
+    steps:
+      - name: Pages etkin mi?
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" >/dev/null 2>&1; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::GitHub Pages henüz etkinleştirilmedi. Depo Ayarları → Pages → Kaynak: GitHub Actions seçildikten sonra bu iş akışı otomatik olarak yayınlar."
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.pages == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Depoyu al
@@ -56,7 +75,7 @@ jobs:
           path: dist
 
   deploy:
-    needs: build
+    needs: [check, build]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

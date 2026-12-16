@@ -132,6 +132,18 @@ npm run sdk:verify   # vendor paketlerini yeniden doğrular
 
 Yayın için `VITE_BASE` değişkeni kullanılır (varsayılan `/Tabulith-GSM/`).
 
+### Yayın (GitHub Pages)
+
+Depo GitHub Pages'e hazırdır: `.github/workflows/deploy.yml` testleri çalıştırır, proje yolu
+için derler ve Pages'e dağıtır.
+
+**Tek seferlik kurulum:** Depo → **Settings → Pages → Build and deployment → Source:
+GitHub Actions**. Bu adım yapılmadan dağıtım işi atlanır ve iş akışı bunu uyarı olarak
+bildirir (CI kırmızı olmaz). Pages etkinleştirildikten sonra `main` dalına yapılan ilk
+gönderim veya elle çalıştırma yayını gerçekleştirir.
+
+Yayın adresi: `https://azmisahin-gov.github.io/Tabulith-GSM/`
+
 ### Testler
 
 ```bash
