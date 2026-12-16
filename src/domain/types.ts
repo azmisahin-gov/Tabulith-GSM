@@ -46,6 +46,12 @@ export interface LineDetection {
 export interface GsmRecord {
   /** SDK kayıt kimliği (kaynak özeti + konumundan üretilir). */
   id: string;
+  /**
+   * Rapor içinde kararlı kayıt referansı (ör. `R-000123`).
+   * Dosya ve kaynak konumuna göre deterministik sıralamayla atanır; eklerde,
+   * veri kalitesi bölümünde ve XLSX çıktısında aynı kaydı gösterir.
+   */
+  ref: string;
   fileId: string;
   lineKey: string;
   operator: OperatorId;
@@ -118,6 +124,8 @@ export interface SourceUnitSummary {
   skippedLineCount: number;
   rejectedCandidateCount: number;
   ocrUsed: boolean;
+  /** Bu birimde atlanan satırların nedenleri. */
+  skippedReasons: { reasonCode: string; count: number }[];
 }
 
 export interface ParsedFile {
@@ -154,6 +162,10 @@ export interface ParsedFile {
   similarityGroups: SimilarityGroup[];
   /** Kayıt sayısı manifestle tutarlı mı (SDK muhasebesi). */
   accountingOk: boolean;
+  /** Muhasebe tutarsızlıkları; boşsa sorun yok. */
+  accountingIssues: string[];
+  /** Kaynak konumu (sayfa/satır) bulunmayan kayıt sayısı. */
+  sourceLocationMissingCount: number;
   /** Arayan alanı incelenen hatla eşleşmeyen kayıt sayısı. */
   callerMismatchCount: number;
 }
@@ -239,6 +251,68 @@ export interface Investigation {
 }
 
 export type ScopeAssessment = "belirsiz" | "yeterli" | "aciklama-istenecek";
+
+/**
+ * Bilirkişinin rapor üzerindeki son kontrolü ve benimsemesi.
+ *
+ * Hiçbir alan varsayılan olarak işaretlenmez; her onay bilirkişinin kendi
+ * beyanıdır ve rapor nihai etiketini yalnız bu beyanla alır.
+ */
+export interface ExpertReview {
+  filesChecked: boolean;
+  countsChecked: boolean;
+  qualityChecked: boolean;
+  methodChecked: boolean;
+  adopted: boolean;
+}
+
+export const EMPTY_EXPERT_REVIEW: ExpertReview = {
+  filesChecked: false,
+  countsChecked: false,
+  qualityChecked: false,
+  methodChecked: false,
+  adopted: false,
+};
+
+export interface ExpertReviewItem {
+  key: keyof ExpertReview;
+  label: string;
+}
+
+export const EXPERT_REVIEW_ITEMS: readonly ExpertReviewItem[] = [
+  {
+    key: "filesChecked",
+    label:
+      "İncelenen dosyaları ve dosyalarda tespit edilen GSM hatlarını kontrol ettim.",
+  },
+  {
+    key: "countsChecked",
+    label:
+      "Kayıt sayımlarını, kayıt türlerini ve yön sınıflandırmalarını kontrol ettim.",
+  },
+  {
+    key: "qualityChecked",
+    label:
+      "Veri kalitesi uyarılarını ve incelemeye ayrılan kayıtları değerlendirdim.",
+  },
+  {
+    key: "methodChecked",
+    label: "Raporun teknik yöntemini ve teknik sonuçlarını kontrol ettim.",
+  },
+  {
+    key: "adopted",
+    label:
+      "Bulguları kendi mesleki incelemem ve değerlendirmem olarak benimsiyorum.",
+  },
+];
+
+/** Raporun çalışma durumu; nihai etiket yalnız `nihai` durumunda kullanılır. */
+export type ReportStage =
+  | "isleniyor"
+  | "teknik-tamamlandi"
+  | "kontrol-bekliyor"
+  | "benimsendi"
+  | "nihai";
 
 export interface OfficialInfo {
   issuingAuthority: string | null;

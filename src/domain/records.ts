@@ -19,6 +19,8 @@ export function toGsmRecord(record: ExportRecord, context: RecordMappingContext)
   const callerKey = lineKeyOf(record.taraflar.arayan_ham, record.taraflar.arayan_e164);
   return {
     id: record.kayit_id,
+    // Referans, inceleme oluşturulurken kaynak konumuna göre atanır.
+    ref: "",
     fileId: context.fileId,
     lineKey: context.lineKey,
     operator: context.operator,

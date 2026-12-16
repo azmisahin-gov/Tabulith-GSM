@@ -93,7 +93,8 @@ export function useInvestigation(appVersion: string) {
                     result: { file: message.file, records: message.records },
                     progress: null,
                     error: null,
-                    lineConfirmed: message.file.detection.confidence === "yuksek",
+                    // Otomatik onay yok: her dosyanın hattı bilirkişi tarafından doğrulanmalı.
+                    lineConfirmed: false,
                   }
                 : entry,
             ),

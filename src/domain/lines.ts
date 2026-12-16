@@ -199,7 +199,7 @@ export function buildLineSummaries(
       otherCount: (typeCounts["diger"] ?? 0) + (typeCounts["veri"] ?? 0),
       unknownTypeCount: typeCounts["bilinmiyor"] ?? 0,
       unknownDirectionCount: directionCounts["bilinmiyor"] ?? 0,
-      confirmed: confirmations[key] === true || detection.confidence === "yuksek",
+      confirmed: confirmations[key] === true,
       detection,
     });
   }

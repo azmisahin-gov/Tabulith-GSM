@@ -47,9 +47,44 @@ function minMax(values: (string | null)[]): { first: string | null; last: string
   return { first, last };
 }
 
+function locationSortKey(record: GsmRecord): number {
+  if (record.pageNumber !== null) {
+    return record.pageNumber * 1_000_000 + (record.pageLineNumber ?? 0);
+  }
+  if (record.rowNumber !== null) {
+    return (record.sheetIndex ?? 0) * 1_000_000 + record.rowNumber;
+  }
+  return Number.MAX_SAFE_INTEGER;
+}
+
+/**
+ * Kayıtlara rapor içinde kararlı referans atar (`R-000001`).
+ *
+ * Sıra; dosya sırası, kaynak konumu ve kayıt kimliğine göre deterministiktir.
+ * Aynı inceleme her üretildiğinde aynı kayıt aynı referansı alır.
+ */
+function assignRecordRefs(records: GsmRecord[], files: readonly ParsedFile[]): GsmRecord[] {
+  const fileOrder = new Map(files.map((file, index) => [file.fileId, index] as const));
+  const sorted = [...records].sort((left, right) => {
+    const leftFile = fileOrder.get(left.fileId) ?? Number.MAX_SAFE_INTEGER;
+    const rightFile = fileOrder.get(right.fileId) ?? Number.MAX_SAFE_INTEGER;
+    if (leftFile !== rightFile) return leftFile - rightFile;
+    const leftLocation = locationSortKey(left);
+    const rightLocation = locationSortKey(right);
+    if (leftLocation !== rightLocation) return leftLocation - rightLocation;
+    return left.id.localeCompare(right.id);
+  });
+  const refs = new Map<string, string>();
+  sorted.forEach((record, index) => {
+    refs.set(record.id, `R-${String(index + 1).padStart(6, "0")}`);
+  });
+  return records.map((record) => ({ ...record, ref: refs.get(record.id) ?? "" }));
+}
+
 export function createInvestigation(input: InvestigationInput): Investigation {
   const { files, createdAt, appVersion, sdkRelease, sdkPackages } = input;
-  const { records, matches } = markCrossFileMatches(input.records);
+  const { records: matchedRecords, matches } = markCrossFileMatches(input.records);
+  const records = assignRecordRefs(matchedRecords, files);
 
   const typeCounts = new Map<string, number>();
   const directionCounts = new Map<string, number>();

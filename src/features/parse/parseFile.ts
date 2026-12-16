@@ -131,6 +131,13 @@ function timezoneSourceOf(profile: OperatorProfile): ParsedFile["timezoneSource"
 }
 
 function summarizeUnits(manifest: Manifest): SourceUnitSummary[] {
+  const skippedByUnit = new Map<string, Map<string, number>>();
+  for (const item of manifest.atlanan_ogeler) {
+    const byReason = skippedByUnit.get(item.birim_adi) ?? new Map<string, number>();
+    byReason.set(item.neden_kodu, (byReason.get(item.neden_kodu) ?? 0) + 1);
+    skippedByUnit.set(item.birim_adi, byReason);
+  }
+
   return manifest.kaynak_birimleri.map((unit) => ({
     kind: unit.birim_turu,
     name: unit.birim_adi,
@@ -146,6 +153,9 @@ function summarizeUnits(manifest: Manifest): SourceUnitSummary[] {
     skippedLineCount: unit.atlanan_satir_sayisi,
     rejectedCandidateCount: unit.reddedilen_aday_sayisi,
     ocrUsed: unit.ocr_kullanildi,
+    skippedReasons: [...(skippedByUnit.get(unit.birim_adi) ?? new Map<string, number>()).entries()]
+      .map(([reasonCode, count]) => ({ reasonCode, count }))
+      .sort((left, right) => right.count - left.count),
   }));
 }
 
@@ -279,7 +289,10 @@ export async function parseGsmFile(input: ParseFileInput): Promise<ParseFileResu
 
   const exported = collected.map((record) => toExportRecord(record));
   const detection = detectFileLine(exported, binding.operator);
-  const lineKey = detection.key ?? "";
+  // Hat güvenle belirlenemediyse boş anahtar kullanılmaz: her dosya kendi
+  // belirsiz anahtarını alır, böylece farklı dosyaların kayıtları yanlışlıkla
+  // aynı hatta birleştirilmez.
+  const lineKey = detection.key ?? `belirsiz:${input.fileId}`;
 
   // Tekrar/benzerlik grupları ayrı bir olayla gelir; kayıtlar silinmeden
   // yalnız grup kimliğiyle işaretlenir.
@@ -308,6 +321,41 @@ export async function parseGsmFile(input: ParseFileInput): Promise<ParseFileResu
     .filter((value): value is string => value !== null)
     .sort();
   const callerMismatchCount = records.filter((record) => !record.callerMatchesLine).length;
+  const sourceLocationMissingCount = records.filter(
+    (record) => record.pageNumber === null && record.rowNumber === null,
+  ).length;
+
+  const accountingIssues: string[] = [];
+  const acceptedFromRecords = records.filter((record) => record.status === "kabul").length;
+  const reviewFromRecords = records.length - acceptedFromRecords;
+  if (manifest.ozet.kabul_edilen_kayit_sayisi !== acceptedFromRecords) {
+    accountingIssues.push(
+      `Kabul edilen kayıt sayısı manifestte ${manifest.ozet.kabul_edilen_kayit_sayisi}, kayıtlarda ${acceptedFromRecords}.`,
+    );
+  }
+  if (manifest.ozet.inceleme_gerektiren_kayit_sayisi !== reviewFromRecords) {
+    accountingIssues.push(
+      `İncelemeye ayrılan kayıt sayısı manifestte ${manifest.ozet.inceleme_gerektiren_kayit_sayisi}, kayıtlarda ${reviewFromRecords}.`,
+    );
+  }
+  const unitAccepted = manifest.kaynak_birimleri.reduce(
+    (sum, unit) => sum + unit.kabul_edilen_kayit_sayisi,
+    0,
+  );
+  const unitReview = manifest.kaynak_birimleri.reduce(
+    (sum, unit) => sum + unit.inceleme_gerektiren_kayit_sayisi,
+    0,
+  );
+  if (unitAccepted + unitReview !== records.length) {
+    accountingIssues.push(
+      `Kaynak birimleri toplamı ${unitAccepted + unitReview}, okunan kayıt sayısı ${records.length}.`,
+    );
+  }
+  if (manifest.ozet.sayim_mutabakati === "farkli" && manifest.ozet.bildirilen_kayit_sayisi !== null) {
+    accountingIssues.push(
+      `Kaynakta bildirilen kayıt sayısı ${manifest.ozet.bildirilen_kayit_sayisi}, hesaplanan ${records.length}.`,
+    );
+  }
 
   const file: ParsedFile = {
     fileId: input.fileId,
@@ -341,9 +389,9 @@ export async function parseGsmFile(input: ParseFileInput): Promise<ParseFileResu
     errors,
     skipped: aggregateSkipped(manifest),
     similarityGroups,
-    accountingOk:
-      manifest.ozet.kabul_edilen_kayit_sayisi === acceptedCount &&
-      manifest.ozet.inceleme_gerektiren_kayit_sayisi === reviewCount,
+    accountingOk: accountingIssues.length === 0,
+    accountingIssues,
+    sourceLocationMissingCount,
     callerMismatchCount,
   };
 
