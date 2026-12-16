@@ -134,15 +134,14 @@ Yayın için `VITE_BASE` değişkeni kullanılır (varsayılan `/Tabulith-GSM/`)
 
 ### Yayın (GitHub Pages)
 
-Depo GitHub Pages'e hazırdır: `.github/workflows/deploy.yml` testleri çalıştırır, proje yolu
-için derler ve Pages'e dağıtır.
+Yayın **canlıdır**: `https://azmisahin-gov.github.io/Tabulith-GSM/`
 
-**Tek seferlik kurulum:** Depo → **Settings → Pages → Build and deployment → Source:
-GitHub Actions**. Bu adım yapılmadan dağıtım işi atlanır ve iş akışı bunu uyarı olarak
-bildirir (CI kırmızı olmaz). Pages etkinleştirildikten sonra `main` dalına yapılan ilk
-gönderim veya elle çalıştırma yayını gerçekleştirir.
+`.github/workflows/deploy.yml` her `main` gönderiminde testleri çalıştırır, proje yolu için
+derler ve Pages'e dağıtır; elle çalıştırma (`workflow_dispatch`) da desteklenir.
 
-Yayın adresi: `https://azmisahin-gov.github.io/Tabulith-GSM/`
+Yeni bir çatalda tek seferlik kurulum gerekir: **Settings → Pages → Build and deployment →
+Source: GitHub Actions**. Bu ayar yapılmadan dağıtım işi atlanır ve iş akışı bunu uyarı
+olarak bildirir (CI kırmızı olmaz).
 
 ### Testler
 
