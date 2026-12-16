@@ -96,9 +96,9 @@ export interface ReportErrorResponse {
 export type ReportWorkerResponse = ReportProgressResponse | ReportResultResponse | ReportErrorResponse;
 
 export const REPORT_FILE_NAMES: Record<ReportFormat, string> = {
-  pdf: "Bilirkişi_Raporu.pdf",
-  docx: "Bilirkişi_Raporu.docx",
-  xlsx: "Ek-1_GSM_Kayit_Dokumu.xlsx",
+  pdf: "Bilirkisi_Raporu.pdf",
+  docx: "Bilirkisi_Raporu.docx",
+  xlsx: "Ek_GSM_Kayitlari.xlsx",
 };
 
 export const REPORT_MIME_TYPES: Record<ReportFormat, string> = {

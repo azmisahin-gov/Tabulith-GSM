@@ -12,6 +12,7 @@ import {
   ShadingType,
   Table,
   TableCell,
+  TableOfContents,
   TableRow,
   TextRun,
   VerticalAlign,
@@ -22,7 +23,7 @@ import type { ChartSpec, ReportModel, ReportTable, TableColumn } from "./types";
 
 const BODY_SIZE = 19; // yarım punto: 9,5 pt
 const SMALL_SIZE = 16;
-const ANNEX_SIZE = 13;
+const ANNEX_SIZE = 14;
 
 const ACCENT = "12224A";
 const MUTED = "5A6473";
@@ -31,7 +32,10 @@ const HEADER_FILL = "E6EBF2";
 const BAND_FILL = "F6F8FB";
 const WARNING_FILL = "FDF1EE";
 
-function textRun(text: string, options: { bold?: boolean; size?: number; color?: string; italics?: boolean } = {}): TextRun {
+function textRun(
+  text: string,
+  options: { bold?: boolean; size?: number; color?: string; italics?: boolean } = {},
+): TextRun {
   return new TextRun({
     text,
     bold: options.bold ?? false,
@@ -42,17 +46,30 @@ function textRun(text: string, options: { bold?: boolean; size?: number; color?:
   });
 }
 
-function paragraph(text: string, options: { bold?: boolean; size?: number; color?: string; spacingAfter?: number; alignment?: (typeof AlignmentType)[keyof typeof AlignmentType] } = {}): Paragraph {
+function paragraph(
+  text: string,
+  options: {
+    bold?: boolean;
+    size?: number;
+    color?: string;
+    spacingAfter?: number;
+    alignment?: (typeof AlignmentType)[keyof typeof AlignmentType];
+    heading?: (typeof HeadingLevel)[keyof typeof HeadingLevel];
+  } = {},
+): Paragraph {
   return new Paragraph({
     children: [textRun(text, options)],
     spacing: { after: options.spacingAfter ?? 120 },
     ...(options.alignment === undefined ? {} : { alignment: options.alignment }),
+    ...(options.heading === undefined ? {} : { heading: options.heading }),
   });
 }
 
-function cellParagraphs(text: string, options: { bold?: boolean; size?: number; align?: TableColumn["align"]; color?: string } = {}): Paragraph[] {
-  const lines = text.split(/\n/);
-  return lines.map(
+function cellParagraphs(
+  text: string,
+  options: { bold?: boolean; size?: number; align?: TableColumn["align"]; color?: string } = {},
+): Paragraph[] {
+  return text.split(/\n/).map(
     (line) =>
       new Paragraph({
         children: [textRun(line, { bold: options.bold, size: options.size, color: options.color })],
@@ -72,8 +89,9 @@ function normalizedWidths(columns: readonly TableColumn[]): number[] {
   return columns.map((column) => Math.round((column.width / sum) * 1000) / 10);
 }
 
-function buildTable(table: ReportTable, options: { fontSize?: number } = {}): Table {
-  const fontSize = options.fontSize ?? (table.compact === true ? ANNEX_SIZE : SMALL_SIZE);
+function buildTable(table: ReportTable): Table {
+  const fontSize =
+    table.fontSize !== undefined ? Math.round(table.fontSize * 2) : table.compact === true ? ANNEX_SIZE : SMALL_SIZE;
   const widths = normalizedWidths(table.columns);
   const headerRow = new TableRow({
     tableHeader: true,
@@ -83,7 +101,12 @@ function buildTable(table: ReportTable, options: { fontSize?: number } = {}): Ta
           width: { size: widths[index] ?? 10, type: WidthType.PERCENTAGE },
           shading: { type: ShadingType.CLEAR, color: "auto", fill: HEADER_FILL },
           verticalAlign: VerticalAlign.CENTER,
-          children: cellParagraphs(column.header, { bold: true, size: fontSize, align: column.align, color: ACCENT }),
+          children: cellParagraphs(column.header, {
+            bold: true,
+            size: fontSize,
+            align: column.align,
+            color: ACCENT,
+          }),
         }),
     ),
   });
@@ -100,10 +123,7 @@ function buildTable(table: ReportTable, options: { fontSize?: number } = {}): Ta
                 rowIndex % 2 === 1
                   ? { type: ShadingType.CLEAR, color: "auto", fill: BAND_FILL }
                   : undefined,
-              children: cellParagraphs(row[index] ?? "", {
-                size: fontSize,
-                align: column.align,
-              }),
+              children: cellParagraphs(row[index] ?? "", { size: fontSize, align: column.align }),
             }),
         ),
       }),
@@ -161,82 +181,89 @@ function sectionHeading(text: string): Paragraph {
     heading: HeadingLevel.HEADING_1,
     spacing: { before: 240, after: 120 },
     pageBreakBefore: true,
-    border: {
-      bottom: { style: BorderStyle.SINGLE, size: 6, color: ACCENT, space: 4 },
-    },
+    border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: ACCENT, space: 4 } },
   });
 }
 
-function subHeading(text: string): Paragraph {
+function subHeading(text: string, pageBreak = false): Paragraph {
   return new Paragraph({
     children: [textRun(text, { bold: true, size: 22, color: ACCENT })],
     heading: HeadingLevel.HEADING_2,
     spacing: { before: 180, after: 80 },
+    ...(pageBreak ? { pageBreakBefore: true } : {}),
   });
 }
 
 function headerFooter(model: ReportModel): { header: Header; footer: Footer } {
-  const statusColor = model.draft.isDraft ? WARNING : ACCENT;
+  const statusColor = model.meta.isFinal ? ACCENT : WARNING;
   const header = new Header({
     children: [
       new Paragraph({
         children: [
-          textRun(model.meta.title, { size: 14, color: MUTED }),
+          textRun(model.meta.fullTitle, { size: 14, color: MUTED }),
           new TextRun({ text: "\t", size: 14 }),
-          textRun(model.meta.statusLabel, { size: 14, bold: true, color: statusColor }),
+          textRun(model.meta.isFinal ? model.meta.title : "TEKNİK İNCELEME TASLAĞI — NİHAİ DEĞİL", {
+            size: 14,
+            bold: true,
+            color: statusColor,
+          }),
         ],
         tabStops: [{ type: "right", position: 9000 }],
         border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "C8CDD6", space: 2 } },
       }),
     ],
   });
-  const footerChildren: Paragraph[] = [
-    new Paragraph({
-      alignment: AlignmentType.CENTER,
-      children: [
-        textRun(`Dosya: ${model.meta.caseNumberLabel}   |   Sayfa `, { size: 14, color: MUTED }),
-        new TextRun({ children: [PageNumber.CURRENT], size: 14, font: "Arial", color: MUTED }),
-        textRun(" / ", { size: 14, color: MUTED }),
-        new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 14, font: "Arial", color: MUTED }),
-      ],
-    }),
-  ];
-  return { header, footer: new Footer({ children: footerChildren }) };
+  const footer = new Footer({
+    children: [
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        children: [
+          textRun(`Dosya: ${model.meta.caseNumberLabel}   |   Sayfa `, { size: 14, color: MUTED }),
+          new TextRun({ children: [PageNumber.CURRENT], size: 14, font: "Arial", color: MUTED }),
+          textRun(" / ", { size: 14, color: MUTED }),
+          new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 14, font: "Arial", color: MUTED }),
+        ],
+      }),
+    ],
+  });
+  return { header, footer };
 }
 
 function coverChildren(model: ReportModel): (Paragraph | Table)[] {
   const children: (Paragraph | Table)[] = [
-    paragraph("T.C.", { bold: true, size: 18, color: MUTED, alignment: AlignmentType.CENTER, spacingAfter: 60 }),
+    paragraph("T.C.", { bold: true, size: 18, color: MUTED, alignment: AlignmentType.CENTER, spacingAfter: 80 }),
     paragraph(model.cover.fields[0]?.value ?? "", {
       bold: true,
       size: 24,
       color: model.cover.fields[0]?.missing === true ? WARNING : ACCENT,
       alignment: AlignmentType.CENTER,
-      spacingAfter: 360,
+      spacingAfter: 420,
     }),
     paragraph(model.meta.title, {
       bold: true,
-      size: 32,
+      size: 40,
       color: ACCENT,
       alignment: AlignmentType.CENTER,
       spacingAfter: 120,
     }),
     paragraph(model.meta.subtitle, {
-      size: 20,
+      bold: true,
+      size: 22,
       color: MUTED,
       alignment: AlignmentType.CENTER,
-      spacingAfter: 240,
+      spacingAfter: 320,
     }),
   ];
 
   if (model.draft.isDraft) {
     children.push(
       noteBox(
-        model.meta.statusLabel,
-        `Bu belge taslak olarak üretilmiştir. ${model.draft.blockers.join(" ")}`,
+        "Teknik inceleme taslağı",
+        "Bu belge, bilirkişi son kontrolü tamamlanmadığı için nihai rapor değildir. " +
+          model.draft.blockers.join(" "),
         "warning",
       ),
-      paragraph("", { spacingAfter: 120 }),
+      paragraph("", { spacingAfter: 160 }),
     );
   }
 
@@ -254,7 +281,7 @@ function coverChildren(model: ReportModel): (Paragraph | Table)[] {
             children: cellParagraphs(field.value, {
               size: BODY_SIZE,
               bold: field.missing,
-              color: field.missing ? WARNING : undefined,
+              ...(field.missing ? { color: WARNING } : {}),
             }),
           }),
         ],
@@ -275,14 +302,6 @@ function coverChildren(model: ReportModel): (Paragraph | Table)[] {
       },
     }),
   );
-
-  children.push(
-    paragraph("", { spacingAfter: 240 }),
-    paragraph(
-      `Bu rapor Tabulith GSM ${model.meta.appVersion} ile, Tabulith SDK ${model.meta.sdkRelease} kullanılarak cihaz üzerinde üretilmiştir. Üretim zamanı: ${model.meta.generatedAtDisplay}.`,
-      { size: 14, color: MUTED },
-    ),
-  );
   return children;
 }
 
@@ -291,7 +310,10 @@ function chartTable(chart: ChartSpec): (Paragraph | Table)[] {
     (item) =>
       new TableRow({
         children: [
-          new TableCell({ width: { size: 60, type: WidthType.PERCENTAGE }, children: cellParagraphs(item.label, { size: SMALL_SIZE }) }),
+          new TableCell({
+            width: { size: 60, type: WidthType.PERCENTAGE },
+            children: cellParagraphs(item.label, { size: SMALL_SIZE }),
+          }),
           new TableCell({
             width: { size: 40, type: WidthType.PERCENTAGE },
             children: cellParagraphs(`${item.value.toLocaleString("tr-TR")} ${chart.unit}`, {
@@ -346,20 +368,40 @@ function signatureChildren(model: ReportModel): Paragraph[] {
   for (const [label, value] of rows) {
     children.push(
       new Paragraph({
-        children: [textRun(`${label}: `, { bold: true, size: BODY_SIZE, color: MUTED }), textRun(value, { size: BODY_SIZE })],
+        children: [
+          textRun(`${label}: `, { bold: true, size: BODY_SIZE, color: MUTED }),
+          textRun(value, { size: BODY_SIZE }),
+        ],
         spacing: { after: 60 },
       }),
     );
   }
   children.push(
     paragraph("", { spacingAfter: 480 }),
-    paragraph("Islak imza / elektronik imza alanı", { size: 14, color: MUTED, alignment: AlignmentType.RIGHT }),
+    paragraph("Islak imza / elektronik imza alanı", {
+      size: 14,
+      color: MUTED,
+      alignment: AlignmentType.RIGHT,
+    }),
   );
   return children;
 }
 
 export async function generateDocx(model: ReportModel): Promise<Uint8Array> {
-  const mainChildren: (Paragraph | Table)[] = [...coverChildren(model)];
+  const mainChildren: (Paragraph | Table | TableOfContents)[] = [
+    ...coverChildren(model),
+    new Paragraph({ children: [], pageBreakBefore: true }),
+    new Paragraph({
+      children: [textRun("İÇİNDEKİLER", { bold: true, size: 26, color: ACCENT })],
+      spacing: { after: 160 },
+    }),
+    new TableOfContents("İçindekiler", { hyperlink: true, headingStyleRange: "1-2" }),
+    paragraph(
+      "İçindekiler alanı, belge açıldığında güncellenir. Sayfa numaraları bu güncellemeden sonra görünür.",
+      { size: 14, color: MUTED },
+    ),
+    new Paragraph({ children: [], pageBreakBefore: true }),
+  ];
 
   for (const section of model.sections) {
     mainChildren.push(sectionHeading(section.title));
@@ -411,31 +453,35 @@ export async function generateDocx(model: ReportModel): Promise<Uint8Array> {
   const annexChildren: (Paragraph | Table)[] = [
     new Paragraph({
       children: [textRun("EKLER — AYRINTILI GSM KAYIT DÖKÜMLERİ", { bold: true, size: 28, color: ACCENT })],
+      heading: HeadingLevel.HEADING_1,
       spacing: { after: 120 },
     }),
     paragraph(
-      "Bu bölümde incelenen bütün kayıtlar kaynak dosya ve kaynak konumu bilgisiyle gösterilmiştir. Kayıtlar silinmemiş veya düzeltilmemiştir.",
+      "Bu bölümde incelenen bütün kayıtlar kaynak dosya ve kaynak konumu bilgisiyle gösterilmiştir. Kayıt referansları rapor içinde tektir.",
       { size: SMALL_SIZE },
     ),
   ];
 
   for (const group of model.annexes) {
     annexChildren.push(
-      new Paragraph({
-        children: [textRun(group.title, { bold: true, size: 22, color: ACCENT })],
-        spacing: { before: 200, after: 60 },
-        pageBreakBefore: true,
-      }),
+      subHeading(group.title, true),
       paragraph(group.intro, { size: 14, color: MUTED }),
       buildTable({ columns: group.columns, rows: group.rows, compact: true, repeatHeader: true }),
     );
+    if (group.legend.length > 0) {
+      annexChildren.push(
+        paragraph("Uyarı kodları", { bold: true, size: 14, color: MUTED, spacingAfter: 40 }),
+        paragraph(group.legend.map((item) => `${item.code}: ${item.text}`).join("  •  "), {
+          size: 14,
+          color: MUTED,
+        }),
+      );
+    }
   }
 
   const sections: ISectionOptions[] = [
     {
-      properties: {
-        page: { margin: { top: 1000, bottom: 900, left: 1000, right: 1000 } },
-      },
+      properties: { page: { margin: { top: 1000, bottom: 900, left: 1000, right: 1000 } } },
       headers: { default: header },
       footers: { default: footer },
       children: mainChildren,
@@ -455,9 +501,12 @@ export async function generateDocx(model: ReportModel): Promise<Uint8Array> {
   ];
 
   const document = new Document({
-    creator: "Tabulith GSM",
-    title: model.meta.title,
-    description: model.meta.subtitle,
+    creator: model.meta.authorName ?? "Tabulith GSM",
+    lastModifiedBy: model.meta.authorName ?? "Tabulith GSM",
+    title: model.meta.fullTitle,
+    subject: model.meta.subtitle,
+    description: "GSM haberleşme kayıtlarının teknik incelemesi",
+    features: { updateFields: true },
     styles: {
       default: {
         document: {

@@ -6,18 +6,20 @@ import {
   RECORD_TYPE_LABELS,
   formatDateTimeOrRaw,
   formatLocalDateTime,
+  warningMessage,
 } from "../domain/labels";
 import { displayNumber } from "../domain/keys";
 import type { GsmRecord, Investigation } from "../domain/types";
 import type { ReportModel } from "./types";
 
 const RECORD_HEADERS = [
-  "Sıra",
+  "Kayıt referansı",
   "İncelenen hat",
   "Operatör",
   "Tarih ve saat",
   "Kayıt türü",
   "Ham TİP kodu",
+  "Ham yön kodu",
   "Yön",
   "Arayan",
   "Aranan",
@@ -30,6 +32,7 @@ const RECORD_HEADERS = [
   "Excel satırı",
   "Kayıt durumu",
   "Sınıflandırma uyarıları",
+  "Uyarı açıklaması",
   "Aynı dosyada tekrar grubu",
   "Dosyalar arası olası eşleşme",
 ] as const;
@@ -49,12 +52,13 @@ function sanitizeSheetName(name: string, used: Set<string>): string {
 
 function recordRow(record: GsmRecord, index: number, lineLabel: string, fileName: string): (string | number)[] {
   return [
-    index + 1,
+    record.ref,
     lineLabel,
     OPERATOR_LABELS[record.operator],
     formatDateTimeOrRaw(record.localStart, record.rawStart),
     RECORD_TYPE_LABELS[record.recordType],
     record.rawTypeCode ?? "",
+    record.rawDirectionCode ?? "",
     DIRECTION_LABELS[record.direction],
     record.callerRaw ?? record.callerE164 ?? "",
     record.calleeRaw ?? record.calleeE164 ?? "",
@@ -67,6 +71,7 @@ function recordRow(record: GsmRecord, index: number, lineLabel: string, fileName
     record.rowNumber ?? "",
     QUALITY_LABELS[record.status] ?? record.status,
     record.warnings.join(", "),
+    record.warnings.map((code) => warningMessage(code)).join(" | "),
     record.similarityGroupId ?? "",
     record.crossFileGroupId ?? "",
   ];
@@ -83,11 +88,12 @@ function buildRecordSheet(
   });
   const sheet = utils.aoa_to_sheet(rows);
   sheet["!cols"] = [
-    { wch: 7 },
+    { wch: 14 },
     { wch: 15 },
     { wch: 10 },
     { wch: 20 },
     { wch: 13 },
+    { wch: 10 },
     { wch: 10 },
     { wch: 14 },
     { wch: 16 },
@@ -101,6 +107,7 @@ function buildRecordSheet(
     { wch: 11 },
     { wch: 12 },
     { wch: 34 },
+    { wch: 60 },
     { wch: 14 },
     { wch: 18 },
   ];
@@ -275,4 +282,4 @@ export function generateXlsx(investigation: Investigation, model: ReportModel): 
   return new Uint8Array(output as ArrayBuffer);
 }
 
-export const XLSX_FILE_NAME = "Ek-1_GSM_Kayit_Dokumu.xlsx";
+export const XLSX_FILE_NAME = "Ek_GSM_Kayitlari.xlsx";

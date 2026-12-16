@@ -1,6 +1,6 @@
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import type { ChartSpec, ReportModel, ReportSection, ReportTable, TableColumn } from "./types";
+import type { AnnexGroup, ReportModel, ReportSection, ReportTable, TableColumn, TocEntry } from "./types";
 
 export interface PdfFonts {
   regular: Uint8Array;
@@ -23,7 +23,6 @@ const COLORS = {
   warning: rgb(0.55, 0.16, 0.11),
   warningFill: rgb(0.995, 0.945, 0.93),
   infoFill: rgb(0.94, 0.96, 0.99),
-  white: rgb(1, 1, 1),
   bar: rgb(0.15, 0.28, 0.5),
   barAlt: rgb(0.35, 0.45, 0.62),
 };
@@ -59,6 +58,12 @@ interface PageRecord {
   isCover: boolean;
 }
 
+interface TocReservation {
+  pages: PageRecord[];
+  perPage: number;
+  startY: number;
+}
+
 class Layout {
   readonly doc: PDFDocument;
   readonly regular: PDFFont;
@@ -80,10 +85,11 @@ class Layout {
     doc.registerFontkit(fontkit);
     const regular = await doc.embedFont(fonts.regular, { subset: true });
     const bold = await doc.embedFont(fonts.bold, { subset: true });
-    doc.setTitle(model.meta.title);
+    doc.setTitle(model.meta.fullTitle);
     doc.setSubject(model.meta.subtitle);
     doc.setCreator("Tabulith GSM");
     doc.setProducer("Tabulith GSM");
+    if (model.meta.authorName !== null) doc.setAuthor(model.meta.authorName);
     return new Layout(doc, regular, bold, model);
   }
 
@@ -104,6 +110,10 @@ class Layout {
     return this.current.page;
   }
 
+  get pageNumber(): number {
+    return this.pages.length;
+  }
+
   newPage(options: { landscape?: boolean; cover?: boolean } = {}): void {
     const landscape = options.landscape === true;
     const page = this.doc.addPage(landscape ? A4_LANDSCAPE : A4_PORTRAIT);
@@ -114,8 +124,7 @@ class Layout {
 
   ensureSpace(height: number): void {
     if (this.y - height < this.bottom) {
-      const landscape = this.current?.landscape ?? false;
-      this.newPage({ landscape });
+      this.newPage({ landscape: this.current?.landscape ?? false });
     }
   }
 
@@ -140,18 +149,31 @@ class Layout {
       this.page.drawText(text, { x, y, size, font, color });
       return;
     }
-    const lines = wrapText(text, font, size, options.maxWidth);
     let cursor = y;
-    for (const line of lines) {
+    for (const line of wrapText(text, font, size, options.maxWidth, options.bold === true ? "b" : "r")) {
       this.page.drawText(line, { x, y: cursor, size, font, color });
       cursor -= size * 1.35;
     }
   }
 
-  paragraph(value: string, options: { size?: number; bold?: boolean; spacingAfter?: number; color?: ReturnType<typeof rgb> } = {}): void {
+  paragraph(
+    value: string,
+    options: {
+      size?: number;
+      bold?: boolean;
+      spacingAfter?: number;
+      color?: ReturnType<typeof rgb>;
+    } = {},
+  ): void {
     const size = options.size ?? 9.5;
     const lineHeight = size * 1.45;
-    const lines = wrapText(sanitize(value), options.bold === true ? this.bold : this.regular, size, this.contentWidth, options.bold === true ? "b" : "r");
+    const lines = wrapText(
+      sanitize(value),
+      options.bold === true ? this.bold : this.regular,
+      size,
+      this.contentWidth,
+      options.bold === true ? "b" : "r",
+    );
     for (const line of lines) {
       this.ensureSpace(lineHeight + 2);
       this.page.drawText(line, {
@@ -219,7 +241,7 @@ class Layout {
   }
 
   table(table: ReportTable): void {
-    const size = table.compact === true ? 6.8 : 7.8;
+    const size = table.fontSize ?? (table.compact === true ? 7.2 : 7.8);
     const padding = 3.5;
     const lineHeight = size * 1.32;
     const widths = resolveWidths(table.columns, this.contentWidth);
@@ -256,13 +278,7 @@ class Layout {
               : column.align === "center"
                 ? x + (widths[index]! - padding * 2 - width) / 2
                 : x;
-          this.page.drawText(line, {
-            x: drawX,
-            y: cursor,
-            size,
-            font: this.bold,
-            color: COLORS.accent,
-          });
+          this.page.drawText(line, { x: drawX, y: cursor, size, font: this.bold, color: COLORS.accent });
           cursor -= lineHeight;
         }
       });
@@ -306,7 +322,11 @@ class Layout {
           const width = cachedWidth(this.regular, "r", line, size);
           const x = columnX(widths, index) + padding;
           const drawX =
-            column.align === "right" ? x + cellWidth - width : column.align === "center" ? x + (cellWidth - width) / 2 : x;
+            column.align === "right"
+              ? x + cellWidth - width
+              : column.align === "center"
+                ? x + (cellWidth - width) / 2
+                : x;
           this.page.drawText(line, { x: drawX, y: cursor, size, font: this.regular, color: COLORS.ink });
           cursor -= lineHeight;
         }
@@ -322,7 +342,7 @@ class Layout {
     this.y -= 12;
   }
 
-  chart(chart: ChartSpec): void {
+  chart(chart: { title: string; items: { label: string; value: number }[]; unit: string; note?: string }): void {
     const rowHeight = 13;
     const titleHeight = 18;
     const height = titleHeight + chart.items.length * rowHeight + (chart.note === undefined ? 6 : 20);
@@ -335,13 +355,7 @@ class Layout {
     const max = Math.max(1, ...chart.items.map((item) => item.value));
     chart.items.forEach((item, index) => {
       const label = truncate(sanitize(item.label), this.regular, 7.8, labelWidth - 6);
-      this.page.drawText(label, {
-        x: MARGIN_X,
-        y: this.y - 8,
-        size: 7.8,
-        font: this.regular,
-        color: COLORS.ink,
-      });
+      this.page.drawText(label, { x: MARGIN_X, y: this.y - 8, size: 7.8, font: this.regular, color: COLORS.ink });
       const barWidth = Math.max(1, (item.value / max) * barArea);
       this.page.drawRectangle({
         x: MARGIN_X + labelWidth,
@@ -350,8 +364,7 @@ class Layout {
         height: 8,
         color: index % 2 === 0 ? COLORS.bar : COLORS.barAlt,
       });
-      const valueText = `${formatChartValue(item.value)} ${chart.unit}`;
-      this.page.drawText(valueText, {
+      this.page.drawText(`${formatChartValue(item.value)} ${chart.unit}`, {
         x: MARGIN_X + labelWidth + barWidth + 5,
         y: this.y - 8,
         size: 7.5,
@@ -371,23 +384,18 @@ class Layout {
     this.pages.forEach((record, index) => {
       const { page } = record;
       const width = page.getWidth();
-      const status = this.model.draft.isDraft ? "TASLAK — NİHAİ DEĞİL" : "NİHAİ RAPOR";
+      const headerStatus = this.model.meta.isFinal ? this.model.meta.title : "TEKNİK İNCELEME TASLAĞI — NİHAİ DEĞİL";
       if (!record.isCover) {
         const headerY = page.getHeight() - 34;
-        page.drawText(truncate(sanitize(this.model.meta.title), this.regular, 7.5, width - MARGIN_X * 2 - 150), {
-          x: MARGIN_X,
-          y: headerY,
-          size: 7.5,
-          font: this.regular,
-          color: COLORS.muted,
-        });
-        const right = truncate(sanitize(status), this.bold, 7.5, 170);
+        const left = truncate(sanitize(this.model.meta.fullTitle), this.regular, 7.5, width - MARGIN_X * 2 - 170, "r");
+        page.drawText(left, { x: MARGIN_X, y: headerY, size: 7.5, font: this.regular, color: COLORS.muted });
+        const right = truncate(sanitize(headerStatus), this.bold, 7.5, 165, "b");
         page.drawText(right, {
           x: width - MARGIN_X - cachedWidth(this.bold, "b", right, 7.5),
           y: headerY,
           size: 7.5,
           font: this.bold,
-          color: this.model.draft.isDraft ? COLORS.warning : COLORS.accent,
+          color: this.model.meta.isFinal ? COLORS.accent : COLORS.warning,
         });
         page.drawLine({
           start: { x: MARGIN_X, y: headerY - 6 },
@@ -418,7 +426,7 @@ class Layout {
         font: this.regular,
         color: COLORS.muted,
       });
-      if (this.model.draft.isDraft) {
+      if (!this.model.meta.isFinal) {
         const draft = "TASLAK — NİHAİ DEĞİL";
         page.drawText(draft, {
           x: width - MARGIN_X - cachedWidth(this.regular, "r", draft, 7.2),
@@ -448,10 +456,10 @@ function resolveWidths(columns: readonly TableColumn[], total: number): number[]
   return columns.map((column) => (column.width / weightSum) * total);
 }
 
-function truncate(text: string, font: PDFFont, size: number, maxWidth: number): string {
-  if (cachedWidth(font, "r", text, size) <= maxWidth) return text;
+function truncate(text: string, font: PDFFont, size: number, maxWidth: number, fontKey = "r"): string {
+  if (cachedWidth(font, fontKey, text, size) <= maxWidth) return text;
   let result = text;
-  while (result.length > 1 && cachedWidth(font, "r", `${result}…`, size) > maxWidth) {
+  while (result.length > 1 && cachedWidth(font, fontKey, `${result}…`, size) > maxWidth) {
     result = result.slice(0, -1);
   }
   return `${result}…`;
@@ -524,45 +532,51 @@ export function wrapText(
 }
 
 function drawCover(layout: Layout, model: ReportModel): void {
-  const { page } = layout;
-  const width = page.getWidth();
-  const height = page.getHeight();
-  page.drawRectangle({ x: 0, y: height - 8, width, height: 8, color: COLORS.accent });
+  const width = layout.width;
+  const height = layout.page.getHeight();
+  layout.page.drawRectangle({ x: 0, y: height - 8, width, height: 8, color: COLORS.accent });
 
-  let y = height - 90;
+  let y = height - 96;
   const center = (text: string, size: number, bold: boolean, color = COLORS.ink): void => {
     const font = bold ? layout.bold : layout.regular;
     const clean = sanitize(text);
-    const textWidth = cachedWidth(font, bold ? "b" : "r", clean, size);
-    page.drawText(clean, { x: (width - textWidth) / 2, y, size, font, color });
+    layout.page.drawText(clean, {
+      x: (width - cachedWidth(font, bold ? "b" : "r", clean, size)) / 2,
+      y,
+      size,
+      font,
+      color,
+    });
   };
 
   const authority = model.cover.fields.find((field) => field.label === "Görevlendiren merci");
   center("T.C.", 10, true, COLORS.muted);
-  y -= 20;
+  y -= 22;
   center(authority?.value ?? "", 13, true, authority?.missing === true ? COLORS.warning : COLORS.ink);
-  y -= 46;
+  y -= 54;
 
-  const titleLines = wrapText(model.meta.title, layout.bold, 17, width - MARGIN_X * 2 - 40);
-  for (const line of titleLines) {
-    center(line, 17, true, COLORS.accent);
-    y -= 24;
+  for (const line of wrapText(model.meta.title, layout.bold, 20, width - MARGIN_X * 2 - 40, "b")) {
+    center(line, 20, true, COLORS.accent);
+    y -= 26;
   }
-  y -= 6;
-  center(model.meta.subtitle, 11, false, COLORS.muted);
-  y -= 34;
+  y -= 4;
+  for (const line of wrapText(model.meta.subtitle, layout.bold, 11, width - MARGIN_X * 2 - 60, "b")) {
+    center(line, 11, true, COLORS.muted);
+    y -= 16;
+  }
+  y -= 22;
 
   if (model.draft.isDraft) {
     const boxWidth = width - MARGIN_X * 2;
     const noticeLines = wrapText(
-      `Bu belge ${model.meta.statusLabel.toLowerCase()} olarak üretilmiştir. ${model.draft.blockers.join(" ")}`,
+      "Bu belge teknik inceleme taslağıdır; bilirkişi son kontrolü tamamlanmadan nihai rapor olarak sunulamaz.",
       layout.regular,
       8.6,
       boxWidth - 20,
       "r",
     );
     const boxHeight = noticeLines.length * 12 + 16;
-    page.drawRectangle({
+    layout.page.drawRectangle({
       x: MARGIN_X,
       y: y - boxHeight,
       width: boxWidth,
@@ -573,20 +587,26 @@ function drawCover(layout: Layout, model: ReportModel): void {
     });
     let cursor = y - 14;
     for (const line of noticeLines) {
-      page.drawText(line, { x: MARGIN_X + 10, y: cursor, size: 8.6, font: layout.regular, color: COLORS.warning });
+      layout.page.drawText(line, { x: MARGIN_X + 10, y: cursor, size: 8.6, font: layout.regular, color: COLORS.warning });
       cursor -= 12;
     }
-    y -= boxHeight + 18;
+    y -= boxHeight + 20;
   }
 
   const labelWidth = 150;
   const fields = model.cover.fields.filter((field) => field.label !== "Görevlendiren merci");
 
-  const drawField = (field: (typeof fields)[number]): number => {
+  const drawField = (field: (typeof fields)[number]): void => {
     const valueFont = field.missing ? layout.bold : layout.regular;
-    const valueLines = wrapText(field.value, valueFont, 9, width - MARGIN_X * 2 - labelWidth - 40, field.missing ? "b" : "r");
+    const valueLines = wrapText(
+      field.value,
+      valueFont,
+      9,
+      width - MARGIN_X * 2 - labelWidth - 40,
+      field.missing ? "b" : "r",
+    );
     const blockHeight = Math.max(valueLines.length, 1) * 12 + 6;
-    page.drawText(sanitize(field.label), {
+    layout.page.drawText(sanitize(field.label), {
       x: MARGIN_X + 20,
       y,
       size: 8.6,
@@ -595,7 +615,7 @@ function drawCover(layout: Layout, model: ReportModel): void {
     });
     let cursor = y;
     for (const line of valueLines) {
-      page.drawText(line, {
+      layout.page.drawText(line, {
         x: MARGIN_X + 20 + labelWidth,
         y: cursor,
         size: 9,
@@ -604,17 +624,17 @@ function drawCover(layout: Layout, model: ReportModel): void {
       });
       cursor -= 12;
     }
-    page.drawLine({
+    layout.page.drawLine({
       start: { x: MARGIN_X + 20, y: y - blockHeight + 4 },
       end: { x: width - MARGIN_X - 20, y: y - blockHeight + 4 },
       thickness: 0.3,
       color: COLORS.line,
     });
     y -= blockHeight;
-    return blockHeight;
   };
 
-  // Kapak bilgileri tek sayfaya sığmazsa hiçbir alan atlanmaz; devam sayfası açılır.
+  // Kapak bilgileri tek sayfaya sığmazsa hiçbir alan atlanmaz; devam sayfası
+  // açılır ve dikey konum yeni sayfaya göre sıfırlanır.
   for (const field of fields) {
     const valueLines = wrapText(
       field.value,
@@ -624,11 +644,10 @@ function drawCover(layout: Layout, model: ReportModel): void {
       field.missing ? "b" : "r",
     );
     const needed = Math.max(valueLines.length, 1) * 12 + 6;
-    if (y - needed < 120) {
+    if (y - needed < 110) {
       layout.newPage();
-      const continuationWidth = layout.page.getWidth();
-      const heading = "Kapak bilgileri (devam)";
-      layout.page.drawText(heading, {
+      y = layout.y;
+      layout.page.drawText("Kapak bilgileri (devam)", {
         x: MARGIN_X,
         y,
         size: 10,
@@ -637,34 +656,95 @@ function drawCover(layout: Layout, model: ReportModel): void {
       });
       layout.page.drawLine({
         start: { x: MARGIN_X, y: y - 6 },
-        end: { x: continuationWidth - MARGIN_X, y: y - 6 },
+        end: { x: width - MARGIN_X, y: y - 6 },
         thickness: 0.6,
         color: COLORS.line,
       });
-      y -= 24;
+      y -= 26;
     }
     drawField(field);
   }
-
-  const bottomY = 96;
-  const noteLines = wrapText(
-    `Bu rapor Tabulith GSM ${model.meta.appVersion} ile, Tabulith SDK ${model.meta.sdkRelease} kullanılarak cihaz üzerinde üretilmiştir. Üretim zamanı: ${model.meta.generatedAtDisplay}.`,
-    layout.regular,
-    7.6,
-    width - MARGIN_X * 2 - 40,
-    "r",
-  );
-  let cursor = bottomY + noteLines.length * 10;
-  for (const line of noteLines) {
-    page.drawText(line, { x: MARGIN_X + 20, y: cursor, size: 7.6, font: layout.regular, color: COLORS.muted });
-    cursor -= 10;
-  }
 }
 
-function drawSection(layout: Layout, section: ReportSection): void {
+/** İçindekiler sayfalarını ayırır; girdiler sonradan sayfa numaralarıyla yazılır. */
+function reserveToc(layout: Layout, model: ReportModel): TocReservation {
+  const lineHeight = 13;
   layout.newPage();
+  layout.text("İÇİNDEKİLER", { size: 12.5, bold: true, color: COLORS.accent });
+  layout.y -= 8;
+  layout.rule(COLORS.accent, 0.9);
+  const startY = layout.y - 14;
+  const perPage = Math.max(1, Math.floor((startY - layout.bottom) / lineHeight));
+
+  const pages: PageRecord[] = [layout.pages[layout.pages.length - 1]!];
+  const needed = Math.max(1, Math.ceil(model.toc.length / perPage));
+  for (let index = 1; index < needed; index += 1) {
+    layout.newPage();
+    pages.push(layout.pages[layout.pages.length - 1]!);
+  }
+  return { pages, perPage, startY };
+}
+
+function drawTocEntries(
+  layout: Layout,
+  model: ReportModel,
+  reservation: TocReservation,
+  pageOf: ReadonlyMap<string, number>,
+): void {
+  const { pages, perPage, startY } = reservation;
+  const tocWidth = pages[0]?.page.getWidth() ?? layout.width;
+  const lineHeight = 13;
+  model.toc.forEach((entry: TocEntry, index: number) => {
+    const pageIndex = Math.floor(index / perPage);
+    const page = pages[pageIndex];
+    if (!page) return;
+    const row = index % perPage;
+    const y = startY - row * lineHeight;
+    const size = entry.level === 1 ? 9.5 : 8.6;
+    const font = entry.level === 1 ? layout.bold : layout.regular;
+    const indent = entry.level === 1 ? 0 : 16;
+    const pageNumber = pageOf.get(entry.id);
+    const numberText = pageNumber === undefined ? "—" : String(pageNumber);
+    const numberWidth = cachedWidth(font, entry.level === 1 ? "b" : "r", numberText, size);
+    const title = truncate(
+      sanitize(entry.title),
+      font,
+      size,
+      tocWidth - MARGIN_X * 2 - indent - numberWidth - 24,
+      entry.level === 1 ? "b" : "r",
+    );
+    page.page.drawText(title, {
+      x: MARGIN_X + indent,
+      y,
+      size,
+      font,
+      color: entry.level === 1 ? COLORS.accent : COLORS.ink,
+    });
+    page.page.drawText(numberText, {
+      x: tocWidth - MARGIN_X - numberWidth,
+      y,
+      size,
+      font,
+      color: COLORS.muted,
+    });
+    const leaderStart = MARGIN_X + indent + cachedWidth(font, entry.level === 1 ? "b" : "r", title, size) + 6;
+    const leaderEnd = tocWidth - MARGIN_X - numberWidth - 6;
+    if (leaderEnd > leaderStart) {
+      page.page.drawLine({
+        start: { x: leaderStart, y: y + 1 },
+        end: { x: leaderEnd, y: y + 1 },
+        thickness: 0.3,
+        color: COLORS.line,
+      });
+    }
+  });
+}
+
+function drawSection(layout: Layout, section: ReportSection, pageOf: Map<string, number>): void {
+  layout.newPage();
+  pageOf.set(section.id, layout.pageNumber);
   layout.text(section.title, { size: 12.5, bold: true, color: COLORS.accent });
-  layout.y -= 6;
+  layout.y -= 9;
   layout.rule(COLORS.accent, 0.9);
   layout.y -= 16;
 
@@ -686,13 +766,7 @@ function drawSection(layout: Layout, section: ReportSection): void {
           const indent = 16;
           const lines = wrapText(item, layout.regular, size, layout.contentWidth - indent, "r");
           layout.ensureSpace(lines.length * size * 1.45 + 4);
-          layout.page.drawText(marker, {
-            x: MARGIN_X,
-            y: layout.y,
-            size,
-            font: layout.regular,
-            color: COLORS.muted,
-          });
+          layout.page.drawText(marker, { x: MARGIN_X, y: layout.y, size, font: layout.regular, color: COLORS.muted });
           for (const line of lines) {
             layout.page.drawText(line, {
               x: MARGIN_X + indent,
@@ -738,13 +812,7 @@ function drawSignature(layout: Layout, model: ReportModel): void {
   ];
   for (const [label, value] of rows) {
     layout.page.drawText(label, { x: MARGIN_X, y: layout.y, size: 8.6, font: layout.bold, color: COLORS.muted });
-    layout.page.drawText(value, {
-      x: MARGIN_X + 130,
-      y: layout.y,
-      size: 9,
-      font: layout.regular,
-      color: COLORS.ink,
-    });
+    layout.page.drawText(value, { x: MARGIN_X + 130, y: layout.y, size: 9, font: layout.regular, color: COLORS.ink });
     layout.y -= 14;
   }
   layout.y -= 12;
@@ -759,7 +827,7 @@ function drawSignature(layout: Layout, model: ReportModel): void {
   });
   const label = "Islak imza / elektronik imza alanı";
   layout.page.drawText(label, {
-    x: MARGIN_X + 300 + (190 - layout.regular.widthOfTextAtSize(label, 7.4)) / 2,
+    x: MARGIN_X + 300 + (190 - cachedWidth(layout.regular, "r", label, 7.4)) / 2,
     y: layout.y - boxHeight / 2 - 3,
     size: 7.4,
     font: layout.regular,
@@ -768,25 +836,39 @@ function drawSignature(layout: Layout, model: ReportModel): void {
   layout.y -= boxHeight + 12;
 }
 
-function drawAnnexes(layout: Layout, model: ReportModel): void {
+function drawAnnexGroup(layout: Layout, group: AnnexGroup, pageOf: Map<string, number>): void {
   layout.newPage({ landscape: true });
+  pageOf.set(group.id, layout.pageNumber);
+  layout.text(group.title, { size: 11, bold: true, color: COLORS.accent });
+  layout.y -= 17;
+  layout.paragraph(group.intro, { size: 8.6, color: COLORS.muted, spacingAfter: 4 });
+  layout.table({ columns: group.columns, rows: group.rows, repeatHeader: true, compact: true });
+  if (group.legend.length > 0) {
+    layout.paragraph("Uyarı kodları:", { size: 7.6, bold: true, color: COLORS.muted, spacingAfter: 2 });
+    layout.paragraph(group.legend.map((item) => `${item.code}: ${item.text}`).join("  •  "), {
+      size: 7.2,
+      color: COLORS.muted,
+      spacingAfter: 4,
+    });
+  }
+}
+
+function drawAnnexes(layout: Layout, model: ReportModel, pageOf: Map<string, number>): void {
+  layout.newPage({ landscape: true });
+  pageOf.set("ekler", layout.pageNumber);
   layout.text("EKLER — AYRINTILI GSM KAYIT DÖKÜMLERİ", { size: 13, bold: true, color: COLORS.accent });
-  layout.y -= 8;
+  layout.y -= 18;
   layout.rule(COLORS.accent, 0.9);
   layout.y -= 16;
   layout.paragraph(
     "Bu bölümde incelenen bütün kayıtlar, kaynak dosya ve kaynak konumu bilgisiyle birlikte gösterilmiştir. " +
-      "Kayıtlar silinmemiş, birleştirilmemiş veya düzeltilmemiştir. Sıra numarası her ek tablosunda yeniden başlar.",
+      "Kayıt referansları rapor içinde tektir. Kayıtlar silinmemiş, birleştirilmemiş veya düzeltilmemiştir.",
     { size: 9 },
   );
   layout.y -= 6;
 
   for (const group of model.annexes) {
-    layout.newPage({ landscape: true });
-    layout.text(group.title, { size: 11, bold: true, color: COLORS.accent });
-    layout.y -= 6;
-    layout.paragraph(group.intro, { size: 8.6, color: COLORS.muted, spacingAfter: 4 });
-    layout.table({ columns: group.columns, rows: group.rows, repeatHeader: true, compact: true });
+    drawAnnexGroup(layout, group, pageOf);
   }
 }
 
@@ -795,11 +877,15 @@ export async function generatePdf(model: ReportModel, fonts: PdfFonts): Promise<
   layout.newPage({ cover: true });
   drawCover(layout, model);
 
+  const tocReservation = reserveToc(layout, model);
+  const pageOf = new Map<string, number>();
+
   for (const section of model.sections) {
-    drawSection(layout, section);
+    drawSection(layout, section, pageOf);
   }
   drawSignature(layout, model);
-  drawAnnexes(layout, model);
+  drawAnnexes(layout, model, pageOf);
+  drawTocEntries(layout, model, tocReservation, pageOf);
 
-  return await layout.finish();
+  return layout.finish();
 }
