@@ -1117,18 +1117,19 @@ function buildAnnexes(context: BuildContext): AnnexGroup[] {
   const groups: AnnexGroup[] = [];
   const columns: TableColumn[] = [
     { header: "Kayıt ref.", width: 8.5 },
-    { header: "İncelenen hat", width: 8.5 },
-    { header: "Operatör", width: 7 },
-    { header: "Tarih ve saat", width: 11 },
-    { header: "Kayıt türü", width: 7.5 },
-    { header: "Ham kod (TİP/Yön)", width: 6.5 },
-    { header: "Yön", width: 7 },
-    { header: "Arayan", width: 9.5 },
-    { header: "Aranan", width: 9.5 },
-    { header: "Süre", width: 5.5 },
-    { header: "Durum (uyarı)", width: 10 },
-    { header: "Kaynak dosya", width: 12 },
-    { header: "Kaynak konumu", width: 6.5 },
+    { header: "İncelenen hat", width: 10 },
+    { header: "Operatör", width: 6.5 },
+    { header: "Tarih ve saat", width: 10.5 },
+    { header: "Kayıt türü", width: 8 },
+    { header: "Ham kod (TİP/Yön)", width: 5.5 },
+    { header: "Yön", width: 6.5 },
+    { header: "Arayan", width: 10 },
+    { header: "Aranan", width: 10 },
+    { header: "Süre", width: 5 },
+    { header: "Durum", width: 7 },
+    { header: "Uyarı", width: 8 },
+    { header: "Kaynak dosya", width: 9 },
+    { header: "Kaynak konumu", width: 7 },
   ];
 
   let annexIndex = 0;
@@ -1164,11 +1165,8 @@ function buildAnnexes(context: BuildContext): AnnexGroup[] {
           record.callerRaw ?? record.callerE164 ?? "—",
           record.calleeRaw ?? record.calleeE164 ?? "—",
           formatSecondsShort(record.durationSeconds, record.durationRaw),
-          blockingWarnings(record).length === 0
-            ? record.status === "kabul"
-              ? "Kabul"
-              : "İnceleme"
-            : `${record.status === "kabul" ? "Kabul" : "İnceleme"} (${blockingWarnings(record).join(", ")})`,
+          record.status === "kabul" ? "Kabul" : "İnceleme",
+          blockingWarnings(record).length === 0 ? "—" : blockingWarnings(record).join(", "),
           file?.fileName ?? record.fileId,
           sourceLocation(record),
         ]),
