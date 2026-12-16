@@ -15,8 +15,8 @@ export interface Anonymizer {
   numberCount: number;
 }
 
-const MASK = "[Anonim]";
-const HASH_MASK = "[anonim]";
+/** Kimliği belirten metinlerin yerine kullanılan işaret. */
+const WITHHELD = "…";
 
 function digitsOf(value: string | null): string | null {
   if (value === null) return null;
@@ -41,14 +41,24 @@ function maskNumber(digits: string, index: number): string {
   return `${prefix}${suffix}`;
 }
 
+function maskAuthority(value: string): string {
+  if (/başsavcılığı/i.test(value)) return `… Cumhuriyet Başsavcılığı`;
+  if (/mahkemesi/i.test(value)) return `… Mahkemesi`;
+  if (/müdürlüğü/i.test(value)) return `… Müdürlüğü`;
+  if (/kurumu/i.test(value)) return `… Kurumu`;
+  return WITHHELD;
+}
+
+function maskCaseNumber(value: string): string {
+  const match = /^(\d{4})\s*\//.exec(value.trim());
+  return match?.[1] !== undefined ? `${match[1]}/…` : WITHHELD;
+}
+
 export function createAnonymizer(investigation: Investigation): Anonymizer {
   const fileNames = new Map<string, string>();
   investigation.files.forEach((file, index) => {
     fileNames.set(file.fileName, `Dosya-${index + 1}${extensionOf(file.fileName)}`);
   });
-
-  const hashes = new Map<string, string>();
-  for (const file of investigation.files) hashes.set(file.sha256, HASH_MASK);
 
   const numbers = new Map<string, string>();
   const collect = (raw: string | null, e164: string | null): void => {
@@ -74,9 +84,6 @@ export function createAnonymizer(investigation: Investigation): Anonymizer {
     if (text === "") return text;
     let result = text;
     for (const [from, to] of fileNames) {
-      if (result.includes(from)) result = result.split(from).join(to);
-    }
-    for (const [from, to] of hashes) {
       if (result.includes(from)) result = result.split(from).join(to);
     }
     result = result.replace(numberPattern, (match) => {
@@ -146,32 +153,22 @@ function anonymizeAnnex(group: AnnexGroup, anonymizer: Anonymizer): AnnexGroup {
   };
 }
 
-const ANONYMIZATION_NOTICE =
-  "Bu nüsha, dış değerlendirme amacıyla anonimleştirilmiştir. Görevlendiren merci, dosya numarası, " +
-  "taraf ve bilirkişi bilgileri, dosya adları, dosya özetleri (SHA-256) ve iletişim numaraları " +
-  "kaldırılmıştır. Kayıt sayıları, sınıflandırmalar, tarih aralıkları, kayıt referansları ve ek " +
-  "dökümlerin yapısı değiştirilmemiştir; bu nedenle nüsha, özgün raporla birebir aynı sayımları taşır.";
-
-function addAnonymizationNotice(sections: ReportSection[]): ReportSection[] {
-  return sections.map((section) => {
-    if (section.id !== "gorevlendirme") return section;
-    return {
-      ...section,
-      blocks: [
-        {
-          kind: "note" as const,
-          title: "Anonim değerlendirme nüshası",
-          text: ANONYMIZATION_NOTICE,
-          tone: "info" as const,
-        },
-        ...section.blocks,
-      ],
-    };
-  });
-}
-
-function anonymizeCoverField(field: ReportModel["cover"]["fields"][number]): ReportModel["cover"]["fields"][number] {
-  return { label: field.label, value: MASK, missing: false };
+function anonymizeCoverField(
+  field: ReportModel["cover"]["fields"][number],
+): ReportModel["cover"]["fields"][number] {
+  switch (field.label) {
+    case "Görevlendiren merci":
+      return { ...field, value: maskAuthority(field.value), missing: false };
+    case "Dosya numarası":
+      return { ...field, value: maskCaseNumber(field.value), missing: false };
+    case "Taraf bilgileri":
+    case "Bilirkişi":
+    case "Sicil numarası":
+      return { ...field, value: WITHHELD, missing: false };
+    default:
+      // Tarih, unvan ve inceleme konusu kimlik belirtmez; raporun okunabilirliği için korunur.
+      return { ...field, missing: false };
+  }
 }
 
 export interface AnonymizedReport {
@@ -211,7 +208,7 @@ function anonymizeFile(file: ParsedFile, anonymizer: Anonymizer): ParsedFile {
   return {
     ...file,
     fileName: anonymizer.replace(file.fileName),
-    sha256: HASH_MASK,
+    sha256: file.sha256,
     detection: {
       ...file.detection,
       value: file.detection.value === null ? null : anonymizer.replace(file.detection.value),
@@ -253,25 +250,22 @@ export function anonymizeReport(model: ReportModel, investigation: Investigation
   const anonymizedModel: ReportModel = {
     meta: {
       ...model.meta,
-      authorityLabel: MASK,
-      caseNumberLabel: MASK,
+      authorityLabel: maskAuthority(model.meta.authorityLabel),
+      caseNumberLabel: maskCaseNumber(model.meta.caseNumberLabel),
       authorName: null,
-      anonymized: true,
     },
     cover: {
       fields: model.cover.fields.map(anonymizeCoverField),
       notices: model.cover.notices.map((notice) => anonymizer.replace(notice)),
     },
     toc,
-    sections: addAnonymizationNotice(
-      model.sections.map((section) => anonymizeSection(section, anonymizer)),
-    ),
+    sections: model.sections.map((section) => anonymizeSection(section, anonymizer)),
     annexes: model.annexes.map((group) => anonymizeAnnex(group, anonymizer)),
     signature: {
-      expertName: MASK,
-      expertTitle: MASK,
-      registryNumber: MASK,
-      reportDate: MASK,
+      expertName: WITHHELD,
+      expertTitle: model.signature.expertTitle,
+      registryNumber: WITHHELD,
+      reportDate: model.signature.reportDate,
     },
     draft: model.draft,
   };
@@ -283,4 +277,4 @@ export function anonymizeReport(model: ReportModel, investigation: Investigation
   };
 }
 
-export { ANONYMIZATION_NOTICE, HASH_MASK, MASK };
+export { WITHHELD };

@@ -195,18 +195,13 @@ function subHeading(text: string, pageBreak = false): Paragraph {
 }
 
 function headerFooter(model: ReportModel): { header: Header; footer: Footer } {
-  const statusColor = model.meta.isFinal ? ACCENT : WARNING;
   const header = new Header({
     children: [
       new Paragraph({
         children: [
           textRun(model.meta.fullTitle, { size: 14, color: MUTED }),
           new TextRun({ text: "\t", size: 14 }),
-          textRun(model.meta.isFinal ? model.meta.title : "TEKNİK İNCELEME TASLAĞI — NİHAİ DEĞİL", {
-            size: 14,
-            bold: true,
-            color: statusColor,
-          }),
+          textRun(model.meta.title, { size: 14, bold: true, color: ACCENT }),
         ],
         tabStops: [{ type: "right", position: 9000 }],
         border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "C8CDD6", space: 2 } },
@@ -251,29 +246,9 @@ function coverChildren(model: ReportModel): (Paragraph | Table)[] {
       size: 22,
       color: MUTED,
       alignment: AlignmentType.CENTER,
-      spacingAfter: model.meta.anonymized ? 120 : 320,
+      spacingAfter: 320,
     }),
-    ...(model.meta.anonymized
-      ? [
-          paragraph(
-            "Anonim değerlendirme nüshası — künye bilgileri, dosya adları ve iletişim numaraları kaldırılmıştır.",
-            { size: 16, color: MUTED, alignment: AlignmentType.CENTER, spacingAfter: 320 },
-          ),
-        ]
-      : []),
   ];
-
-  if (model.draft.isDraft) {
-    children.push(
-      noteBox(
-        "Teknik inceleme taslağı",
-        "Bu belge, bilirkişi son kontrolü tamamlanmadığı için nihai rapor değildir. " +
-          model.draft.blockers.join(" "),
-        "warning",
-      ),
-      paragraph("", { spacingAfter: 160 }),
-    );
-  }
 
   const rows = model.cover.fields.map(
     (field) =>

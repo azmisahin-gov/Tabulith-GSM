@@ -134,13 +134,11 @@ bilirkişi kontrolü bekleniyor → kontrol edildi ve benimsendi → nihai rapor
 
 ## 8. Raporu önizleyin ve indirin
 
-**Rapor ve indirme** bölümünde rapor durumu gösterilir:
-
-- **BİLİRKİŞİ RAPORU** — bütün resmî alanlar dolu, her dosyanın hattı doğrulanmış, kapsam
-  gerekçesiyle yeterli, son kontrol onayları tamam, kaynak muhasebesi tutarlı ve kayıt
-  konumları tam.
-- **TEKNİK İNCELEME TASLAĞI — NİHAİ DEĞİL** — eksikler listelenir; çıktılarda taslak ibaresi
-  bulunur ve nihai rapor olarak sunulamaz.
+**Rapor ve indirme** bölümünde rapor durumu gösterilir. Rapor, ancak bütün resmî alanlar dolu,
+her dosyanın hattı doğrulanmış, kapsam gerekçesiyle yeterli, beş son kontrol onayı tamam,
+kaynak muhasebesi tutarlı ve kayıt konumları tam ise **BİLİRKİŞİ RAPORU** olarak indirilebilir.
+Bu koşullar tamamlanmadan indirme düğmeleri kapalıdır ve eksikler listelenir; uygulama taslak
+belge üretmez.
 
 Önizleme, indirilecek belgenin aynı içeriğini gösterir (eklerin tamamı PDF/DOCX içindedir;
 önizlemede eklerin ilk kayıtları gösterilir).
@@ -149,27 +147,35 @@ bilirkişi kontrolü bekleniyor → kontrol edildi ve benimsendi → nihai rapor
 
 | Dosya | İçerik |
 | --- | --- |
+Tek tıkla **ZIP** indirilir; içinde üç dosya vardır:
+
+| Dosya | İçerik |
+| --- | --- |
 | `Bilirkisi_Raporu.pdf` | Ana rapor + bütün ekler; kapak, sayfa numaralı içindekiler, A4, tekrarlanan tablo başlıkları, boş imza alanı |
 | `Bilirkisi_Raporu.docx` | Düzenlenebilir rapor; aynı metin, başlıklar ve sonuçlar, Word içindekiler alanı, ek tabloları |
 | `Ek_GSM_Kayitlari.xlsx` | Bütün kayıtların filtrelenebilir tablosu; kayıt referansı, ham TİP/yön kodu, uyarı açıklaması, hat bazında sayfalar |
+
+İki düğme vardır: **Raporu indir** ve **Anonim nüshayı indir**. İkisi de aynı raporu üç dosyayla
+birlikte indirir; anonim nüshada künye bilgileri ve iletişim numaraları gizlenir.
 
 Büyük dosyalarda PDF üretimi birkaç saniye sürebilir; işlem arka planda yürür, arayüz
 kilitlenmez.
 
 ### Anonim değerlendirme nüshası
 
-Raporu bir dış değerlendirme sistemine veya uzmana vermek isterseniz **"Anonim değerlendirme
-nüshası üret"** kutusunu işaretleyin. Bu seçenekte:
+Raporu bir dış değerlendirme sistemine veya uzmana vermek isterseniz **"Anonim nüshayı indir"**
+düğmesini kullanın. Bu nüshada:
 
-- görevlendiren merci, dosya numarası, taraf ve bilirkişi bilgileri `[Anonim]` olur;
+- görevlendiren merci `… Cumhuriyet Başsavcılığı`, dosya numarası `2026/…`, taraf bilgileri,
+  bilirkişi adı ve sicil numarası `…` olur;
 - telefon numaraları uzunluğu korunarak maskelenir (`05551110001` → `05550000001`); aynı numara
   her yerde aynı maskeyi alır;
-- dosya adları `Dosya-1.pdf`, `Dosya-2.xlsx` biçimine döner, SHA-256 özetleri `[anonim]` olur;
-- **kayıt sayıları, tür/yön dağılımı, tarihler, süreler, kayıt referansları ve ek tablolarının
-  yapısı birebir korunur.**
+- dosya adları `Dosya-1.pdf`, `Dosya-2.xlsx` biçimine döner;
+- **kayıt sayıları, tür/yön dağılımı, tarihler, süreler, SHA-256 özetleri, kayıt referansları ve
+  ek tablolarının yapısı birebir korunur.**
 
-Kapakta ve 1. bölümde nüshanın anonim olduğunu belirten bir uyarı yer alır. Nüsha, özgün raporla
-aynı sayımları taşıdığı için dış değerlendirme ve geri bildirim için uygundur.
+Belgede "anonim" veya "taslak" ibaresi yer almaz; rapor, künyesi gizlenmiş gerçek bir bilirkişi
+raporu gibi okunur. Bu nedenle dış değerlendirme ve geri bildirim için uygundur.
 
 ## 9. İncelemeyi temizleyin
 

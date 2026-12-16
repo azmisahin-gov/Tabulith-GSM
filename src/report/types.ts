@@ -89,8 +89,6 @@ export interface ReportMeta {
   caseNumberLabel: string;
   /** Yazar bilgisi yalnız nihai raporda bilirkişi adıdır. */
   authorName: string | null;
-  /** Anonim değerlendirme nüshası mı. */
-  anonymized: boolean;
 }
 
 export interface ReportSignature {

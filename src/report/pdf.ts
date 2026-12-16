@@ -384,7 +384,7 @@ class Layout {
     this.pages.forEach((record, index) => {
       const { page } = record;
       const width = page.getWidth();
-      const headerStatus = this.model.meta.isFinal ? this.model.meta.title : "TEKNİK İNCELEME TASLAĞI — NİHAİ DEĞİL";
+      const headerStatus = this.model.meta.title;
       if (!record.isCover) {
         const headerY = page.getHeight() - 34;
         const left = truncate(sanitize(this.model.meta.fullTitle), this.regular, 7.5, width - MARGIN_X * 2 - 170, "r");
@@ -395,7 +395,7 @@ class Layout {
           y: headerY,
           size: 7.5,
           font: this.bold,
-          color: this.model.meta.isFinal ? COLORS.accent : COLORS.warning,
+          color: COLORS.accent,
         });
         page.drawLine({
           start: { x: MARGIN_X, y: headerY - 6 },
@@ -426,16 +426,6 @@ class Layout {
         font: this.regular,
         color: COLORS.muted,
       });
-      if (!this.model.meta.isFinal) {
-        const draft = "TASLAK — NİHAİ DEĞİL";
-        page.drawText(draft, {
-          x: width - MARGIN_X - cachedWidth(this.regular, "r", draft, 7.2),
-          y: footerY,
-          size: 7.2,
-          font: this.regular,
-          color: COLORS.warning,
-        });
-      }
     });
     return this.doc.save();
   }
@@ -564,39 +554,7 @@ function drawCover(layout: Layout, model: ReportModel): void {
     center(line, 11, true, COLORS.muted);
     y -= 16;
   }
-  if (model.meta.anonymized) {
-    const note = "Anonim değerlendirme nüshası — künye bilgileri, dosya adları ve iletişim numaraları kaldırılmıştır.";
-    center(note, 8.2, false, COLORS.muted);
-    y -= 14;
-  }
   y -= 10;
-
-  if (model.draft.isDraft) {
-    const boxWidth = width - MARGIN_X * 2;
-    const noticeLines = wrapText(
-      "Bu belge teknik inceleme taslağıdır; bilirkişi son kontrolü tamamlanmadan nihai rapor olarak sunulamaz.",
-      layout.regular,
-      8.6,
-      boxWidth - 20,
-      "r",
-    );
-    const boxHeight = noticeLines.length * 12 + 16;
-    layout.page.drawRectangle({
-      x: MARGIN_X,
-      y: y - boxHeight,
-      width: boxWidth,
-      height: boxHeight,
-      color: COLORS.warningFill,
-      borderColor: COLORS.warning,
-      borderWidth: 0.8,
-    });
-    let cursor = y - 14;
-    for (const line of noticeLines) {
-      layout.page.drawText(line, { x: MARGIN_X + 10, y: cursor, size: 8.6, font: layout.regular, color: COLORS.warning });
-      cursor -= 12;
-    }
-    y -= boxHeight + 20;
-  }
 
   const labelWidth = 150;
   const fields = model.cover.fields.filter((field) => field.label !== "Görevlendiren merci");

@@ -4,6 +4,7 @@ import { anonymizeReport } from "../report/anonymize";
 import { generateDocx } from "../report/docx";
 import { generatePdf } from "../report/pdf";
 import { generateXlsx } from "../report/xlsx";
+import { createZip } from "../report/zip";
 import { REPORT_FILE_NAMES, type ReportRequest, type ReportWorkerResponse } from "./protocol";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
@@ -27,20 +28,51 @@ async function generate(request: ReportRequest): Promise<void> {
     const model = anonymized.model;
     const investigation = anonymized.investigation;
 
-    let bytes: Uint8Array;
-    if (request.format === "pdf") {
+    if (model.draft.isDraft) {
+      throw new Error(
+        "Rapor nihai değil. Resmî bilgiler, hat doğrulaması, kapsam gerekçesi ve bilirkişi son kontrolü tamamlanmadan rapor üretilemez.",
+      );
+    }
+
+    const [regular, bold] = await Promise.all([
+      loadFont(request.fontUrls.regular),
+      loadFont(request.fontUrls.bold),
+    ]);
+    const pdf = async (): Promise<Uint8Array> => {
       post({ type: "report-progress", requestId: request.requestId, stage: "Rapor düzeni hazırlanıyor" });
-      const [regular, bold] = await Promise.all([
-        loadFont(request.fontUrls.regular),
-        loadFont(request.fontUrls.bold),
-      ]);
-      bytes = await generatePdf(model, { regular, bold });
-    } else if (request.format === "docx") {
+      return generatePdf(model, { regular, bold });
+    };
+    const docx = async (): Promise<Uint8Array> => {
       post({ type: "report-progress", requestId: request.requestId, stage: "DOCX belgesi oluşturuluyor" });
-      bytes = await generateDocx(model);
-    } else {
+      return generateDocx(model);
+    };
+    const xlsx = (): Uint8Array => {
       post({ type: "report-progress", requestId: request.requestId, stage: "XLSX çalışma kitabı oluşturuluyor" });
-      bytes = generateXlsx(investigation, model);
+      return generateXlsx(investigation, model);
+    };
+
+    let bytes: Uint8Array;
+    let fileName: string;
+    if (request.format === "pdf") {
+      bytes = await pdf();
+      fileName = REPORT_FILE_NAMES.pdf;
+    } else if (request.format === "docx") {
+      bytes = await docx();
+      fileName = REPORT_FILE_NAMES.docx;
+    } else if (request.format === "xlsx") {
+      bytes = xlsx();
+      fileName = REPORT_FILE_NAMES.xlsx;
+    } else {
+      post({ type: "report-progress", requestId: request.requestId, stage: "Paket hazırlanıyor (PDF + DOCX + XLSX)" });
+      const pdfBytes = await pdf();
+      const docxBytes = await docx();
+      const xlsxBytes = xlsx();
+      bytes = createZip([
+        { name: REPORT_FILE_NAMES.pdf, bytes: pdfBytes },
+        { name: REPORT_FILE_NAMES.docx, bytes: docxBytes },
+        { name: REPORT_FILE_NAMES.xlsx, bytes: xlsxBytes },
+      ]);
+      fileName = request.anonymize === true ? "Bilirkisi_Raporu_Anonim.zip" : REPORT_FILE_NAMES.zip;
     }
 
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
@@ -49,7 +81,7 @@ async function generate(request: ReportRequest): Promise<void> {
       requestId: request.requestId,
       format: request.format,
       bytes: buffer,
-      fileName: REPORT_FILE_NAMES[request.format],
+      fileName,
     });
   } catch (error) {
     post({

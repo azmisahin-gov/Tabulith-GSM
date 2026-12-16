@@ -57,6 +57,7 @@ export function useReportExport(fontUrls: { regular: string; bold: string }): Re
     pdf: IDLE,
     docx: IDLE,
     xlsx: IDLE,
+    zip: IDLE,
   });
   const workerRef = useRef<Worker | null>(null);
   const pendingRef = useRef<Map<string, ReportFormat>>(new Map());
@@ -134,7 +135,7 @@ export function useReportExport(fontUrls: { regular: string; bold: string }): Re
 
   const reset = useCallback(() => {
     pendingRef.current.clear();
-    setStates({ pdf: IDLE, docx: IDLE, xlsx: IDLE });
+    setStates({ pdf: IDLE, docx: IDLE, xlsx: IDLE, zip: IDLE });
   }, []);
 
   return { states, generate, reset };

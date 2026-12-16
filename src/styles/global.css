@@ -989,6 +989,29 @@ table.data td.num {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---------- İndirme ---------- */
+
+.download-actions {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.button--large {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 14px 18px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.button--large .button__hint {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
 /* ---------- İndirme kartları ---------- */
 
 .download-list {

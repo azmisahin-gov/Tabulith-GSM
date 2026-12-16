@@ -67,15 +67,16 @@ Service Worker yalnız **uygulama kabuğunu** önbelleğe alır:
 
 ## 4a. Anonim değerlendirme nüshası
 
-Raporu dış değerlendirmeye vermek için "Anonim değerlendirme nüshası üret" seçeneği kullanılabilir.
-Bu seçenek yalnız tanımlayıcı metinleri maskeler:
+Raporu dış değerlendirmeye vermek için "Anonim nüshayı indir" düğmesi kullanılabilir. Bu nüsha
+yalnız tanımlayıcı metinleri gizler:
 
-- künye alanları (merci, dosya no, taraflar, bilirkişi, tarihler) `[Anonim]`,
+- görevlendiren merci, dosya numarası, taraf bilgileri, bilirkişi adı ve sicil numarası `…`
+  biçiminde gizlenir,
 - telefon numaraları (uzunluk ve ilk dört hane korunur, sıra numarasıyla maskelenir),
-- dosya adları (`Dosya-1.pdf` …) ve SHA-256 özetleri (`[anonim]`).
+- dosya adları (`Dosya-1.pdf` …).
 
-Kayıt sayıları, sınıflandırmalar, tarih aralıkları, kayıt referansları ve eklerin yapısı
-değiştirilmez. Maskeleme cihazda yapılır; hiçbir veri dışarı gönderilmez.
+Kayıt sayıları, sınıflandırmalar, tarih aralıkları, SHA-256 özetleri, kayıt referansları ve
+eklerin yapısı değiştirilmez. Maskeleme cihazda yapılır; hiçbir veri dışarı gönderilmez.
 
 ## 5. Cihazlar arası kullanım
 

@@ -7,116 +7,109 @@ import type { ReportFormat } from "../workers/protocol";
 import { formatNumber } from "../domain/labels";
 import { Notice } from "./Section";
 
-const FORMATS: { format: ReportFormat; title: string; description: string; icon: string }[] = [
-  {
-    format: "pdf",
-    title: "Bilirkişi_Raporu.pdf",
-    description:
-      "Ana rapor ve bütün ayrıntılı ekler tek PDF içinde. A4, sayfa numaralı, tekrarlanan tablo başlıkları, boş imza alanı.",
-    icon: "PDF",
-  },
-  {
-    format: "docx",
-    title: "Bilirkişi_Raporu.docx",
-    description:
-      "Düzenlenebilir rapor. PDF ile aynı metin, başlıklar ve sonuçlar; ek tabloları da içerir.",
-    icon: "DOCX",
-  },
-  {
-    format: "xlsx",
-    title: "Ek-1_GSM_Kayit_Dokumu.xlsx",
-    description:
-      "Bütün kayıtların filtrelenebilir tablosu. Hat bazında sayfalar, kaynak dosya ve satır/sayfa bilgisi.",
-    icon: "XLSX",
-  },
-];
-
 export function DownloadPanel(props: {
   model: ReportModel;
   investigation: Investigation;
   finality: Finality;
   states: Record<ReportFormat, ExportState>;
-  anonymize: boolean;
-  onAnonymizeChange(value: boolean): void;
-  onGenerate(format: ReportFormat): void;
+  onGenerate(format: ReportFormat, anonymize: boolean): void;
 }): ReactNode {
   const { finality, states } = props;
   const blocked = !finality.canBeFinal;
+  const working =
+    states.zip.status === "working" ||
+    states.pdf.status === "working" ||
+    states.docx.status === "working" ||
+    states.xlsx.status === "working";
+
+  const stage =
+    states.zip.status === "working"
+      ? states.zip.stage
+      : states.pdf.status === "working"
+        ? states.pdf.stage
+        : states.docx.status === "working"
+          ? states.docx.stage
+          : states.xlsx.status === "working"
+            ? states.xlsx.stage
+            : null;
+
+  const error =
+    states.zip.error ?? states.pdf.error ?? states.docx.error ?? states.xlsx.error ?? null;
 
   return (
     <div className="stack">
       <Notice tone={blocked ? "warning" : "success"} title={finality.statusLabel}>
         {blocked ? (
-          <>
-            <p style={{ margin: "0 0 4px" }}>
-              Bu çıktılar <strong>teknik inceleme taslağıdır</strong>; üzerinde taslak ibaresi bulunur ve
-              nihai rapor olarak sunulamaz.
-            </p>
-            <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-              {finality.blockers.map((blocker) => (
-                <li key={blocker}>{blocker}</li>
-              ))}
-            </ul>
-          </>
+          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+            {finality.blockers.map((blocker) => (
+              <li key={blocker}>{blocker}</li>
+            ))}
+          </ul>
         ) : (
-          "Rapor künyesi ve bilirkişi son kontrolü tamamlandı. Nihai çıktılar imza için hazırdır; sorumluluk bilirkişiye aittir."
+          "Rapor künyesi ve bilirkişi son kontrolü tamamlandı. Çıktılar imza için hazırdır; sorumluluk bilirkişiye aittir."
         )}
       </Notice>
 
-      <label className={`radio-option${props.anonymize ? " radio-option--active" : ""}`} htmlFor="anonymize-export">
-        <input
-          id="anonymize-export"
-          type="checkbox"
-          checked={props.anonymize}
-          onChange={(event) => props.onAnonymizeChange(event.target.checked)}
-        />
-        <span>
-          <strong>Anonim değerlendirme nüshası üret</strong>
-          <br />
-          <span className="small muted">
-            Künye bilgileri, dosya adları, SHA-256 özetleri ve iletişim numaraları maskelenir. Kayıt
-            sayıları, tablolar, tarih aralıkları ve kayıt referansları birebir korunur; nüsha, özgün
-            raporla aynı yapıyı taşır. Dış değerlendirme ve geri bildirim içindir.
-          </span>
-        </span>
-      </label>
-
-      <div className="download-list">
-        {FORMATS.map((entry) => {
-          const state = states[entry.format];
-          return (
-            <div className="download-card" key={entry.format}>
-              <div className="download-card__icon" aria-hidden="true">
-                {entry.icon}
-              </div>
-              <div className="download-card__text">
-                <div className="download-card__title">{entry.title}</div>
-                <div className="download-card__desc">{entry.description}</div>
-              </div>
-              <div className="download-card__action">
-                <button
-                  type="button"
-                  className={`button ${entry.format === "pdf" ? "button--primary" : "button--secondary"}`}
-                  onClick={() => props.onGenerate(entry.format)}
-                  disabled={state.status === "working"}
-                >
-                  {state.status === "working" ? "Üretiliyor…" : "İndir"}
-                </button>
-                <span className="download-card__status" aria-live="polite">
-                  {state.status === "working" ? state.stage : null}
-                  {state.status === "ready"
-                    ? props.anonymize
-                      ? "Anonim nüsha indirildi."
-                      : "İndirme başlatıldı."
-                    : null}
-                  {state.status === "error" ? `Hata: ${state.error ?? "bilinmeyen"}` : null}
-                  {state.status === "idle" ? (blocked ? "Taslak çıktı" : "Nihai rapor") : null}
-                </span>
-              </div>
-            </div>
-          );
-        })}
+      <div className="download-actions">
+        <button
+          type="button"
+          className="button button--primary button--large"
+          onClick={() => props.onGenerate("zip", false)}
+          disabled={blocked || working}
+        >
+          Raporu indir
+          <span className="button__hint">PDF + DOCX + XLSX · tek dosya</span>
+        </button>
+        <button
+          type="button"
+          className="button button--secondary button--large"
+          onClick={() => props.onGenerate("zip", true)}
+          disabled={blocked || working}
+        >
+          Anonim nüshayı indir
+          <span className="button__hint">PDF + DOCX + XLSX · künye ve numaralar gizli</span>
+        </button>
       </div>
+
+      <p className="small muted">
+        İki indirme de aynı raporu içerir. Anonim nüshada görevlendiren merci, dosya numarası, taraf
+        ve bilirkişi bilgileri gizlenir; telefon numaraları maskelenir. Kayıt sayıları, tablolar ve
+        ekler birebir korunur.
+      </p>
+
+      <div className="inline">
+        <span className="small muted">Tek tek indir:</span>
+        <button
+          type="button"
+          className="button button--secondary button--small"
+          onClick={() => props.onGenerate("pdf", false)}
+          disabled={blocked || working}
+        >
+          PDF
+        </button>
+        <button
+          type="button"
+          className="button button--secondary button--small"
+          onClick={() => props.onGenerate("docx", false)}
+          disabled={blocked || working}
+        >
+          DOCX
+        </button>
+        <button
+          type="button"
+          className="button button--secondary button--small"
+          onClick={() => props.onGenerate("xlsx", false)}
+          disabled={blocked || working}
+        >
+          XLSX
+        </button>
+      </div>
+
+      <p className="small muted" aria-live="polite">
+        {working && stage !== null ? stage : null}
+        {!working && states.zip.status === "ready" ? "İndirme başlatıldı." : null}
+        {!working && error !== null ? `Hata: ${error}` : null}
+      </p>
 
       <p className="small muted">
         {formatNumber(props.investigation.totals.recordCount)} kayıt,{" "}

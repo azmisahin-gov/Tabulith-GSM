@@ -1263,7 +1263,6 @@ export function buildReportModel(investigation: Investigation, options: ReportOp
       authorityLabel: valueOrMissing(options.info.issuingAuthority),
       caseNumberLabel: valueOrMissing(options.info.caseNumber),
       authorName: finality.canBeFinal ? options.info.expertName : null,
-      anonymized: false,
     },
     cover: buildCover(context),
     toc: buildToc(sections, annexes),

@@ -56,10 +56,10 @@ describe("Anonim değerlendirme nüshası", () => {
     expect(serialized).not.toContain("Ayşe Öztürk");
     expect(serialized).not.toContain("12345");
     expect(serialized).not.toContain("A. Yılmaz");
-    // Dosya adları ve özetler
+    // Dosya adları maskelenir; SHA-256 teknik değer olarak korunur.
     for (const file of investigation.files) {
       expect(serialized).not.toContain(file.fileName);
-      expect(serialized).not.toContain(file.sha256);
+      expect(serialized).toContain(file.sha256);
     }
     // Telefon numaraları (ham ve E.164 biçimleri)
     for (const record of investigation.records) {
@@ -68,10 +68,16 @@ describe("Anonim değerlendirme nüshası", () => {
         expect(serialized).not.toContain(value);
       }
     }
-    expect(anonymized.model.meta.anonymized).toBe(true);
     expect(anonymized.model.meta.authorName).toBeNull();
-    expect(anonymized.model.cover.fields.every((field) => field.value === "[Anonim]")).toBe(true);
-    expect(anonymized.model.signature.expertName).toBe("[Anonim]");
+    expect(anonymized.model.meta.caseNumberLabel).toBe("2026/…");
+    expect(anonymized.model.meta.authorityLabel).toBe("… Cumhuriyet Başsavcılığı");
+    const expertField = anonymized.model.cover.fields.find((field) => field.label === "Bilirkişi");
+    expect(expertField?.value).toBe("…");
+    const titleField = anonymized.model.cover.fields.find((field) => field.label === "Unvan / uzmanlık alanı");
+    expect(titleField?.value).toBe("Telekomünikasyon mühendisi");
+    expect(anonymized.model.signature.expertName).toBe("…");
+    expect(serialized).not.toContain("Anonim");
+    expect(serialized).not.toContain("anonim");
   });
 
   it("sayımları, tabloları ve kayıt referanslarını birebir korur", async () => {
@@ -121,8 +127,9 @@ describe("Anonim değerlendirme nüshası", () => {
     const original = await extractPdf(originalPdf);
     const text = (await extractPdf(anonymizedPdf)).text;
 
-    expect(text).toContain("Anonim değerlendirme nüshası");
-    expect(text).toContain("[Anonim]");
+    expect(text).not.toContain("Anonim");
+    expect(text).not.toContain("anonim");
+    expect(text).toContain("… Cumhuriyet Başsavcılığı");
     expect(text).not.toContain("Ankara");
     expect(text).not.toContain("Ayşe Öztürk");
     expect(text).not.toContain("2026/1234");
@@ -144,7 +151,7 @@ describe("Anonim değerlendirme nüshası", () => {
 
     const docx = await generateDocx(anonymized.model);
     const documentXml = readZipText(docx, "word/document.xml");
-    expect(documentXml).toContain("Anonim değerlendirme nüshası");
+    expect(documentXml).not.toContain("Anonim");
     expect(documentXml).not.toContain("Ayşe Öztürk");
     expect(documentXml).not.toContain("Ankara");
     expect(documentXml).not.toContain("turkcell-sentetik.pdf");

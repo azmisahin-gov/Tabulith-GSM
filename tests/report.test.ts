@@ -246,14 +246,15 @@ describe("Rapor modeli ve çıktılar", () => {
     expect(extracted.text).toContain("dosyanın kendi bildirimi değildir");
   });
 
-  it("taslak raporda uyarı ve eksik alan işaretlerini görünür kılar", async () => {
+  it("eksik bilgi raporda işaretlenir, rapor taslak etiketi taşımaz", async () => {
     const { model } = await buildModel({ ...COMPLETE_INFO, expertRegistryNumber: null }, "belirsiz");
+    expect(model.draft.isDraft).toBe(true);
     const pdf = await generatePdf(model, loadFonts());
     const extracted = await extractPdf(pdf);
-    expect(extracted.text).toContain("TASLAK");
+    // Rapor yalnız nihai olarak üretilir; taslak metni belgeye basılmaz.
+    expect(extracted.text).not.toContain("TASLAK");
     expect(extracted.text).toContain("EKSİK");
     expect(extracted.text).toContain("Sicil numarası");
-    expect(extracted.text).not.toContain("NİHAİ RAPOR");
   });
 
   it("DOCX raporunu açar, içindekiler alanını ve bütün ek satırlarını taşır", async () => {
