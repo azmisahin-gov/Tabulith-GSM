@@ -16,6 +16,8 @@ export interface ExtractedPdf {
   pageCount: number;
   pageSizes: { width: number; height: number }[];
   text: string;
+  /** Sayfa bazında metin (1 tabanlı dizin). */
+  pages: string[];
 }
 
 /** Üretilen PDF'in metin katmanını ve sayfa sayısını okur. */
@@ -41,5 +43,5 @@ export async function extractPdf(bytes: Uint8Array): Promise<ExtractedPdf> {
   }
   const pageCount = document.numPages;
   await loadingTask.destroy();
-  return { pageCount, pageSizes, text: parts.join("\n") };
+  return { pageCount, pageSizes, text: parts.join("\n"), pages: parts };
 }

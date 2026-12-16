@@ -7,7 +7,7 @@ import { buildSmallDataset } from "./fixtures/dataset";
 import { parseDataset } from "./helpers/parse";
 import { extractPdf, loadFonts } from "./helpers/pdf";
 import { readZipText } from "./helpers/zip";
-import type { OfficialInfo, ScopeAssessment } from "../src/domain/types";
+import type { ExpertReview, OfficialInfo, ScopeAssessment } from "../src/domain/types";
 
 const COMPLETE_INFO: OfficialInfo = {
   issuingAuthority: "Ankara Cumhuriyet Başsavcılığı",
@@ -22,43 +22,77 @@ const COMPLETE_INFO: OfficialInfo = {
   mandateText: "GSM kayıtlarının incelenmesi.",
 };
 
+const COMPLETE_REVIEW: ExpertReview = {
+  filesChecked: true,
+  countsChecked: true,
+  qualityChecked: true,
+  methodChecked: true,
+  adopted: true,
+};
+
+const JUSTIFICATION = "Görev, belgelerdeki GSM kayıtlarının envanteri ve teknik dökümüyle sınırlı anlaşılmaktadır.";
+
 async function buildModel(
   info: OfficialInfo = COMPLETE_INFO,
   scope: ScopeAssessment = "yeterli",
+  review: ExpertReview = COMPLETE_REVIEW,
+  justification = JUSTIFICATION,
 ) {
   const dataset = await buildSmallDataset();
   const { investigation } = await parseDataset(dataset);
   const model = buildReportModel(investigation, {
     info,
     scope,
+    scopeJustification: justification,
     linesConfirmed: true,
+    review,
     generatedAt: new Date("2026-12-16T09:30:00.000Z"),
   });
   return { investigation, model };
 }
 
 describe("Rapor modeli ve çıktılar", () => {
-  it("Yönetmeliğin 55. maddesindeki bölümleri ve ekleri üretir", async () => {
+  it("rapor bölümlerini, içindekileri ve ekleri üretir", async () => {
     const { investigation, model } = await buildModel();
     expect(model.sections.map((section) => section.title)).toEqual([
       "1. Görevlendirme ve incelemenin konusu",
-      "2. İncelenen belgeler",
-      "3. İnceleme yöntemi",
-      "4. Genel inceleme özeti",
-      "5. GSM hattı bazında inceleme",
-      "6. Teknik değerlendirme",
-      "7. Veri kalitesi ve inceleme sınırları",
-      "8. Gerekçeli teknik sonuç",
+      "2. İncelemenin özeti",
+      "3. İncelenen belgeler",
+      "4. İnceleme yöntemi ve teknik dayanaklar",
+      "5. Genel inceleme özeti",
+      "6. GSM hattı bazında inceleme",
+      "7. Teknik bulgular ve değerlendirme",
+      "8. Veri kalitesi ve inceleme sınırları",
+      "9. Gerekçeli teknik sonuç",
     ]);
-    expect(model.meta.title).toBe("BİLİRKİŞİ RAPORU — GSM HABERLEŞME KAYITLARININ TEKNİK İNCELENMESİ");
+    expect(model.meta.title).toBe("BİLİRKİŞİ RAPORU");
+    expect(model.meta.subtitle).toBe("GSM HABERLEŞME KAYITLARININ TEKNİK İNCELENMESİ");
+    expect(model.meta.isFinal).toBe(true);
+    expect(model.meta.authorName).toBe("Ayşe Öztürk");
     expect(model.draft.isDraft).toBe(false);
+
+    expect(model.toc[0]?.title).toBe("1. Görevlendirme ve incelemenin konusu");
+    expect(model.toc.some((entry) => entry.title === "Ekler — Ayrıntılı GSM kayıt dökümleri")).toBe(true);
+    expect(model.toc.filter((entry) => entry.level === 2)).toHaveLength(model.annexes.length);
 
     const annexRows = model.annexes.reduce((sum, group) => sum + group.rows.length, 0);
     expect(annexRows).toBe(investigation.totals.recordCount);
     expect(model.annexes).toHaveLength(3);
   });
 
-  it("eksik resmî bilgi veya kapsam tereddüdünde taslak olarak kalır", async () => {
+  it("tablo numaraları sıralı ve tekildir", async () => {
+    const { model } = await buildModel();
+    const captions: string[] = [];
+    for (const section of model.sections) {
+      for (const block of section.blocks) {
+        if (block.kind === "table" && block.table.caption !== undefined) captions.push(block.table.caption);
+      }
+    }
+    const numbers = captions.map((caption) => Number(/^Tablo (\d+) —/.exec(caption)?.[1] ?? "0"));
+    expect(numbers).toEqual(Array.from({ length: numbers.length }, (_, index) => index + 1));
+  });
+
+  it("eksik bilgi, kapsam tereddüdü veya eksik son kontrol taslak bırakır", async () => {
     const { model: missingInfo } = await buildModel({ ...COMPLETE_INFO, caseNumber: null });
     expect(missingInfo.draft.isDraft).toBe(true);
     expect(missingInfo.draft.missingFields).toContain("Dosya numarası");
@@ -67,35 +101,74 @@ describe("Rapor modeli ve çıktılar", () => {
     const { model: scopeOpen } = await buildModel(COMPLETE_INFO, "aciklama-istenecek");
     expect(scopeOpen.draft.isDraft).toBe(true);
     expect(scopeOpen.draft.blockers.join(" ")).toContain("kapsam");
+
+    const { model: noReview } = await buildModel(COMPLETE_INFO, "yeterli", {
+      ...COMPLETE_REVIEW,
+      adopted: false,
+    });
+    expect(noReview.draft.isDraft).toBe(true);
+    expect(noReview.draft.blockers.join(" ")).toContain("son kontrol");
+
+    const { model: noJustification } = await buildModel(COMPLETE_INFO, "yeterli", COMPLETE_REVIEW, "");
+    expect(noJustification.draft.isDraft).toBe(true);
   });
 
-  it("PDF raporunu Türkçe karakterlerle ve bütün ek kayıtlarıyla üretir", async () => {
+  it("kapakta uygulama tanıtımı yoktur, bilirkişi bilgileri vardır", async () => {
+    const { model } = await buildModel();
+    const pdf = await generatePdf(model, loadFonts());
+    const extracted = await extractPdf(pdf);
+    const cover = extracted.pages[0] ?? "";
+
+    expect(cover).toContain("T.C.");
+    expect(cover).toContain("Ankara Cumhuriyet Başsavcılığı");
+    expect(cover).toContain("BİLİRKİŞİ RAPORU");
+    expect(cover).toContain("GSM HABERLEŞME KAYITLARININ TEKNİK İNCELENMESİ");
+    expect(cover).toContain("Ayşe Öztürk");
+    expect(cover).toContain("12345");
+    expect(cover).not.toContain("Tabulith");
+    expect(cover).not.toContain("üretilmiştir");
+    expect(extracted.text).not.toContain("TASLAK");
+  });
+
+  it("içindekiler sayfa numaralarıyla üretilir ve bölüm sayfalarıyla uyuşur", async () => {
+    const { model } = await buildModel();
+    const pdf = await generatePdf(model, loadFonts());
+    const extracted = await extractPdf(pdf);
+    const tocPageIndex = extracted.pages.findIndex((page) => page.includes("İÇİNDEKİLER"));
+    expect(tocPageIndex).toBeGreaterThanOrEqual(1);
+    const tocText = extracted.pages[tocPageIndex] ?? "";
+    expect(tocText).toContain("1. Görevlendirme ve incelemenin konusu");
+    expect(tocText).toContain("9. Gerekçeli teknik sonuç");
+
+    // Bölüm 9'un başlangıç sayfası ile içindekilerde yazan numara aynı olmalı.
+    const sectionNinePage = extracted.pages.findIndex((page) => page.includes("9. Gerekçeli teknik sonuç"));
+    expect(sectionNinePage).toBeGreaterThan(0);
+    const numbersInToc = [...tocText.matchAll(/\b(\d{1,3})\b/g)].map((match) => Number(match[1]));
+    expect(numbersInToc).toContain(sectionNinePage + 1);
+  });
+
+  it("PDF raporu Türkçe karakterlerle ve bütün kayıt referanslarıyla üretilir", async () => {
     const { investigation, model } = await buildModel();
     const pdf = await generatePdf(model, loadFonts());
     expect(new TextDecoder().decode(pdf.subarray(0, 5))).toBe("%PDF-");
 
     const extracted = await extractPdf(pdf);
     expect(extracted.pageCount).toBeGreaterThan(10);
-    expect(extracted.text).toContain("BİLİRKİŞİ RAPORU");
     expect(extracted.text).toContain("Görevlendirme ve incelemenin konusu");
     expect(extracted.text).toContain("GSM kayıtlarının incelenmesi.");
-    expect(extracted.text).toContain("Ayşe Öztürk");
     expect(extracted.text).toContain("Ek-1.A");
     expect(extracted.text).toContain("Sayfa 1 /");
 
-    // Eklerdeki kayıtların tamamı PDF metnine yansır.
     for (const record of investigation.records) {
-      const callee = record.calleeRaw ?? "";
-      if (callee === "") continue;
-      expect(extracted.text).toContain(callee);
+      expect(extracted.text).toContain(record.ref);
     }
 
-    // A4 sayfa boyutu korunur (portre ve yatay ekler).
     const portrait = extracted.pageSizes.filter((size) => size.height > size.width);
     const landscape = extracted.pageSizes.filter((size) => size.width > size.height);
     expect(portrait.length).toBeGreaterThan(0);
     expect(landscape.length).toBeGreaterThan(0);
     expect(Math.round(portrait[0]!.width)).toBe(595);
+    expect(Math.round(landscape[0]!.width)).toBe(842);
   });
 
   it("saat dilimi bilgisinin kaynağını ve varsayımını açıkça yazar", async () => {
@@ -103,10 +176,8 @@ describe("Rapor modeli ve çıktılar", () => {
     const pdf = await generatePdf(model, loadFonts());
     const extracted = await extractPdf(pdf);
 
-    // Turkcell: saat dilimi kaynak belgede bildirilir.
     expect(extracted.text).toContain("Saat dilimi bilgisinin kaynağı");
     expect(extracted.text).toContain("Kaynak belge");
-    // Vodafone: dosyada saat dilimi yok; değer kullanıcı teyidine dayanır.
     expect(extracted.text).toContain("kullanıcı teyidine dayanır");
     expect(extracted.text).toContain("dosyanın kendi bildirimi değildir");
   });
@@ -118,10 +189,11 @@ describe("Rapor modeli ve çıktılar", () => {
     expect(extracted.text).toContain("TASLAK");
     expect(extracted.text).toContain("EKSİK");
     expect(extracted.text).toContain("Sicil numarası");
+    expect(extracted.text).not.toContain("NİHAİ RAPOR");
   });
 
-  it("DOCX raporunu açar ve aynı temel metni taşır", async () => {
-    const { model } = await buildModel();
+  it("DOCX raporunu açar, içindekiler alanını ve bütün ek satırlarını taşır", async () => {
+    const { investigation, model } = await buildModel();
     const docx = await generateDocx(model);
     expect(docx[0]).toBe(0x50);
     expect(docx[1]).toBe(0x4b);
@@ -131,13 +203,24 @@ describe("Rapor modeli ve çıktılar", () => {
     expect(documentXml).toContain("Gerekçeli teknik sonuç");
     expect(documentXml).toContain("GSM kayıtlarının incelenmesi.");
     expect(documentXml).toContain("Ek-1.A");
+    expect(documentXml).toContain("TOC");
+    expect(readZipText(docx, "word/settings.xml")).toContain("updateFields");
+
+    const refs = investigation.records.map((record) => record.ref);
+    for (const ref of refs) {
+      expect(documentXml).toContain(ref);
+    }
+    // Ek tablolarındaki satır sayısı kayıt sayısıyla uyuşur (başlık satırları hariç).
+    const rowCount = (documentXml.match(/<w:tr>/g) ?? []).length;
+    expect(rowCount).toBeGreaterThanOrEqual(refs.length);
+
     const footerXml = readZipText(docx, "word/footer1.xml");
     expect(footerXml).toContain("Dosya:");
     const headerXml = readZipText(docx, "word/header1.xml");
     expect(headerXml).toContain("BİLİRKİŞİ RAPORU");
   });
 
-  it("XLSX ekini filtrelenebilir sayfalar ve metin numaralarla üretir", async () => {
+  it("XLSX ekini kayıt referansı, ham yön kodu ve uyarı açıklamasıyla üretir", async () => {
     const { investigation, model } = await buildModel();
     const xlsx = generateXlsx(investigation, model);
     const { utils, read } = await import("@e965/xlsx");
@@ -149,10 +232,19 @@ describe("Rapor modeli ve çıktılar", () => {
     const sheet = workbook.Sheets["Tüm Kayıtlar"]!;
     const rows = utils.sheet_to_json<(string | number)[]>(sheet, { header: 1 });
     expect(rows.length).toBe(investigation.totals.recordCount + 1);
-    expect(rows[0]).toContain("Ham TİP kodu");
+    const header = rows[0] as string[];
+    expect(header).toContain("Kayıt referansı");
+    expect(header).toContain("Ham TİP kodu");
+    expect(header).toContain("Ham yön kodu");
+    expect(header).toContain("Uyarı açıklaması");
+    expect(header).toContain("Kaynak dosya");
     expect(sheet["!autofilter"]).toBeDefined();
 
-    const callerCells = rows.slice(1).map((row) => row[7]);
+    const refCells = rows.slice(1).map((row) => row[0]);
+    expect(new Set(refCells).size).toBe(investigation.totals.recordCount);
+    expect(refCells).toContain("R-000001");
+
+    const callerCells = rows.slice(1).map((row) => row[8]);
     expect(callerCells).toContain("05551110001");
     expect(callerCells.every((value) => typeof value === "string")).toBe(true);
   });

@@ -6,7 +6,7 @@ import { evaluateFinality, missingOfficialFields } from "../src/domain/official"
 import { buildCrossFileDataset, buildSmallDataset } from "./fixtures/dataset";
 import { parseDataset } from "./helpers/parse";
 import type { GsmRecord, OfficialInfo, ParsedFile } from "../src/domain/types";
-import { EMPTY_OFFICIAL_INFO } from "../src/domain/types";
+import { EMPTY_EXPERT_REVIEW, EMPTY_OFFICIAL_INFO } from "../src/domain/types";
 
 describe("Hedef hat tespiti", () => {
   it("tüm kayıtlarda aynı arayan varsa yüksek güven verir", () => {
@@ -108,6 +108,15 @@ describe("Görevlendirme yazısı önerileri", () => {
 });
 
 describe("Rapor nihailik kuralları", () => {
+  const allReviewed = {
+    filesChecked: true,
+    countsChecked: true,
+    qualityChecked: true,
+    methodChecked: true,
+    adopted: true,
+  };
+  const healthyAccounting = { accountingOk: true, sourceLocationMissing: 0, issues: [] };
+
   const complete: OfficialInfo = {
     issuingAuthority: "Ankara Cumhuriyet Başsavcılığı",
     caseNumber: "2026/1234",
@@ -125,7 +134,10 @@ describe("Rapor nihailik kuralları", () => {
     const finality = evaluateFinality({
       info: { ...complete, reportDate: null },
       scope: "yeterli",
+      scopeJustification: "Kapsam yeterli.",
       linesConfirmed: true,
+      review: allReviewed,
+      accounting: healthyAccounting,
     });
     expect(finality.canBeFinal).toBe(false);
     expect(finality.missingFields.map((field) => field.key)).toContain("reportDate");
@@ -133,21 +145,98 @@ describe("Rapor nihailik kuralları", () => {
   });
 
   it("kapsam tereddüdü varken nihai işaretlenemez", () => {
-    const finality = evaluateFinality({ info: complete, scope: "belirsiz", linesConfirmed: true });
+    const finality = evaluateFinality({
+      info: complete,
+      scope: "belirsiz",
+      scopeJustification: null,
+      linesConfirmed: true,
+      review: allReviewed,
+      accounting: healthyAccounting,
+    });
     expect(finality.canBeFinal).toBe(false);
     expect(finality.blockers.join(" ")).toContain("kapsam");
   });
 
   it("hat doğrulanmadan nihai işaretlenemez", () => {
-    const finality = evaluateFinality({ info: complete, scope: "yeterli", linesConfirmed: false });
+    const finality = evaluateFinality({
+      info: complete,
+      scope: "yeterli",
+      scopeJustification: "Kapsam yeterli.",
+      linesConfirmed: false,
+      review: allReviewed,
+      accounting: healthyAccounting,
+    });
     expect(finality.canBeFinal).toBe(false);
     expect(finality.blockers.join(" ")).toContain("doğrulanmadı");
   });
 
+  it("bilirkişi son kontrolü yapılmadan nihai işaretlenemez", () => {
+    const finality = evaluateFinality({
+      info: complete,
+      scope: "yeterli",
+      scopeJustification: "Kapsam yeterli.",
+      linesConfirmed: true,
+      review: { ...allReviewed, adopted: false },
+      accounting: healthyAccounting,
+    });
+    expect(finality.canBeFinal).toBe(false);
+    expect(finality.missingReview.map((item) => item.key)).toContain("adopted");
+    expect(finality.statusLabel).toContain("TASLAĞI");
+  });
+
+  it("kapsam gerekçesi boşsa nihai işaretlenemez", () => {
+    const finality = evaluateFinality({
+      info: complete,
+      scope: "yeterli",
+      scopeJustification: "   ",
+      linesConfirmed: true,
+      review: allReviewed,
+      accounting: healthyAccounting,
+    });
+    expect(finality.canBeFinal).toBe(false);
+    expect(finality.blockers.join(" ")).toContain("gerekçe");
+  });
+
+  it("kaynak muhasebesi tutarsızsa veya kaynak konumu eksikse nihai işaretlenemez", () => {
+    const inconsistent = evaluateFinality({
+      info: complete,
+      scope: "yeterli",
+      scopeJustification: "Kapsam yeterli.",
+      linesConfirmed: true,
+      review: allReviewed,
+      accounting: { accountingOk: false, sourceLocationMissing: 0, issues: [] },
+    });
+    expect(inconsistent.canBeFinal).toBe(false);
+    expect(inconsistent.blockers.join(" ")).toContain("muhasebe");
+
+    const missingLocation = evaluateFinality({
+      info: complete,
+      scope: "yeterli",
+      scopeJustification: "Kapsam yeterli.",
+      linesConfirmed: true,
+      review: allReviewed,
+      accounting: { accountingOk: true, sourceLocationMissing: 3, issues: [] },
+    });
+    expect(missingLocation.canBeFinal).toBe(false);
+    expect(missingLocation.blockers.join(" ")).toContain("kaynak konumu");
+  });
+
   it("bütün koşullar sağlandığında nihai rapor olur", () => {
-    const finality = evaluateFinality({ info: complete, scope: "yeterli", linesConfirmed: true });
+    const finality = evaluateFinality({
+      info: complete,
+      scope: "yeterli",
+      scopeJustification: "Kapsam yeterli.",
+      linesConfirmed: true,
+      review: allReviewed,
+      accounting: healthyAccounting,
+    });
     expect(finality.canBeFinal).toBe(true);
-    expect(finality.statusLabel).toBe("NİHAİ RAPOR");
+    expect(finality.statusLabel).toBe("BİLİRKİŞİ RAPORU");
+    expect(finality.stage).toBe("nihai");
+  });
+
+  it("hiçbir onay varsayılan olarak işaretli değildir", () => {
+    expect(Object.values(EMPTY_EXPERT_REVIEW).every((value) => value === false)).toBe(true);
   });
 
   it("boş metin alanlarını eksik sayar", () => {
@@ -195,6 +284,7 @@ describe("Yardımcı doğrulamalar", () => {
   it("markCrossFileMatches dosya bilgisini korur", () => {
     const base = (id: string, fileId: string): GsmRecord => ({
       id,
+      ref: "",
       fileId,
       lineKey: "905551110001",
       operator: "turkcell",
@@ -240,6 +330,22 @@ describe("Yardımcı doğrulamalar", () => {
       expect(line.fileIds.length).toBeGreaterThan(0);
       expect(line.operatorIds.length).toBeGreaterThan(0);
     }
+  });
+
+  it("kayıt referansları tekil ve kaynak sırasına göre kararlıdır", async () => {
+    const { investigation } = await parseDataset(await buildSmallDataset());
+    const refs = investigation.records.map((record) => record.ref);
+    expect(new Set(refs).size).toBe(refs.length);
+    expect(refs.every((ref) => /^R-\d{6}$/.test(ref))).toBe(true);
+    const first = investigation.records[0];
+    expect(first?.ref).toBe("R-000001");
+  });
+
+  it("hat doğrulaması otomatik yapılmaz", async () => {
+    const dataset = await buildSmallDataset();
+    const { investigation, files } = await parseDataset(dataset, { confirmations: {} });
+    const summary = buildLineSummaries(files as ParsedFile[], investigation.records, {});
+    expect(summary.every((line) => line.confirmed === false)).toBe(true);
   });
 
   it("createInvestigation profil sürümlerini dosyalardan toplar", async () => {

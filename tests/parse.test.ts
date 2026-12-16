@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { parseGsmFile } from "../src/features/parse/parseFile";
+import { buildTurkcellPdf } from "./fixtures/turkcellPdf";
 import { buildSmallDataset } from "./fixtures/dataset";
-import { parseDataset } from "./helpers/parse";
+import { APP_VERSION, parseDataset, STANDARD_FONT_DATA_URL } from "./helpers/parse";
 
 describe("SDK ayrıştırma hattı — sentetik Turkcell PDF ve Vodafone XLSX", () => {
   it("üç dosyayı birlikte işler ve üç hattı ayrı tutar", async () => {
@@ -121,6 +123,34 @@ describe("SDK ayrıştırma hattı — sentetik Turkcell PDF ve Vodafone XLSX", 
 
     expect(marked.length).toBeGreaterThanOrEqual(2);
     expect(records).toHaveLength(20);
+  });
+
+  it("hat tespit edilemezse her dosya kendi belirsiz anahtarını alır", async () => {
+    const bytes = await buildTurkcellPdf({
+      rows: [
+        ["14", "", "05552220002", "", "17/09/2023 08:34:49", "37"],
+        ["90", "", "05553330003", "", "17/09/2023 09:10:00", "0"],
+      ],
+    });
+    const first = await parseGsmFile({
+      fileId: "F1",
+      fileName: "belirsiz-a.pdf",
+      bytes,
+      appVersion: APP_VERSION,
+      standardFontDataUrl: STANDARD_FONT_DATA_URL,
+    });
+    const second = await parseGsmFile({
+      fileId: "F2",
+      fileName: "belirsiz-b.pdf",
+      bytes,
+      appVersion: APP_VERSION,
+      standardFontDataUrl: STANDARD_FONT_DATA_URL,
+    });
+
+    expect(first.file.detection.confidence).toBe("yok");
+    expect(first.records[0]?.lineKey).toBe("belirsiz:F1");
+    expect(second.records[0]?.lineKey).toBe("belirsiz:F2");
+    expect(first.records[0]?.lineKey).not.toBe(second.records[0]?.lineKey);
   });
 
   it("kayıt sayısı muhasebesi manifestle tutarlıdır", async () => {
