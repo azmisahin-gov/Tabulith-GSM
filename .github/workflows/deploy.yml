@@ -46,6 +46,9 @@ jobs:
 
       - name: Pages yapılandırması
         uses: actions/configure-pages@v5
+        with:
+          # Pages sitesi henüz etkinleştirilmemişse iş akışı jetonuyla etkinleştirir.
+          enablement: true
 
       - name: Derleme çıktısını yükle
         uses: actions/upload-pages-artifact@v3
