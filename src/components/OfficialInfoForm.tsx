@@ -29,6 +29,8 @@ export function OfficialInfoForm(props: {
   onChange(info: OfficialInfo): void;
   scope: ScopeAssessment;
   onScopeChange(scope: ScopeAssessment): void;
+  scopeJustification: string;
+  onScopeJustificationChange(value: string): void;
   missing: { key: keyof OfficialInfo; label: string }[];
 }): ReactNode {
   const { info, onChange } = props;
@@ -106,8 +108,25 @@ export function OfficialInfoForm(props: {
             </label>
           ))}
         </div>
+        {props.scope === "yeterli" ? (
+          <div className={`field mt-12${props.scopeJustification.trim() === "" ? " field--missing" : ""}`}>
+            <label htmlFor="scope-justification">
+              Kapsamı yeterli bulma gerekçesi <span aria-hidden="true">*</span>
+            </label>
+            <textarea
+              id="scope-justification"
+              rows={3}
+              value={props.scopeJustification}
+              onChange={(event) => props.onScopeJustificationChange(event.target.value)}
+              placeholder="Örn. Görevlendirme, belgelerdeki GSM kayıtlarının envanteri ve teknik dökümüyle sınırlı anlaşılmaktadır; bu inceleme mevcut belgelerle yapılabilmektedir."
+            />
+            <span className="field__hint">
+              Bu gerekçe rapora aynen aktarılır. Boş bırakılırsa rapor nihai olarak işaretlenemez.
+            </span>
+          </div>
+        ) : null}
         <p className="small muted mt-8">
-          Bilirkişilik Yönetmeliği m. 51 ve 54 ile Bilirkişilik Daire Başkanlığının rehber ilkeleri
+          Bilirkişilik Yönetmeliği m. 51 ve m. 56/1 ile Adalet Bakanlığının 2025 tarihli rehber ilkeleri
           çerçevesinde görev sınırları hakkında tereddüt varsa görevlendiren merciden yazılı açıklama
           istenmesi değerlendirilmelidir.
         </p>

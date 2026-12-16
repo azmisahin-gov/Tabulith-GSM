@@ -45,13 +45,19 @@ export function DownloadPanel(props: {
     <div className="stack">
       <Notice tone={blocked ? "warning" : "success"} title={finality.statusLabel}>
         {blocked ? (
-          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
-            {finality.blockers.map((blocker) => (
-              <li key={blocker}>{blocker}</li>
-            ))}
-          </ul>
+          <>
+            <p style={{ margin: "0 0 4px" }}>
+              Bu çıktılar <strong>teknik inceleme taslağıdır</strong>; üzerinde taslak ibaresi bulunur ve
+              nihai rapor olarak sunulamaz.
+            </p>
+            <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+              {finality.blockers.map((blocker) => (
+                <li key={blocker}>{blocker}</li>
+              ))}
+            </ul>
+          </>
         ) : (
-          "Rapor künyesi tamamlandı. Çıktılar bilirkişi kontrolü ve imzası için hazırdır; sorumluluk bilirkişiye aittir."
+          "Rapor künyesi ve bilirkişi son kontrolü tamamlandı. Nihai çıktılar imza için hazırdır; sorumluluk bilirkişiye aittir."
         )}
       </Notice>
 
@@ -80,7 +86,7 @@ export function DownloadPanel(props: {
                   {state.status === "working" ? state.stage : null}
                   {state.status === "ready" ? "İndirme başlatıldı." : null}
                   {state.status === "error" ? `Hata: ${state.error ?? "bilinmeyen"}` : null}
-                  {state.status === "idle" ? (blocked ? "Taslak çıktısı" : "") : null}
+                  {state.status === "idle" ? (blocked ? "Taslak çıktı" : "Nihai rapor") : null}
                 </span>
               </div>
             </div>

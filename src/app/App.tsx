@@ -5,7 +5,9 @@ import { evaluateFinality, normalizeOfficialInfo } from "../domain/official";
 import { extractMandateSuggestions } from "../domain/mandate";
 import { formatNumber, formatLocalDateTime } from "../domain/labels";
 import {
+  EMPTY_EXPERT_REVIEW,
   EMPTY_OFFICIAL_INFO,
+  type ExpertReview,
   type OfficialInfo,
   type ScopeAssessment,
 } from "../domain/types";
@@ -13,9 +15,10 @@ import { clearAppCaches } from "../features/pwa/clearCaches";
 import { usePwaUpdate } from "../features/pwa/usePwaUpdate";
 import { useInvestigation } from "../features/parse/useInvestigation";
 import { useReportExport } from "../features/report/useReportExport";
-import { buildReportModel, SCOPE_WARNING } from "../report/model";
+import { accountingHealthOf, buildReportModel, SCOPE_WARNING } from "../report/model";
 import { SDK_RELEASE, SDK_RELEASE_URL } from "./sdk";
 import { DownloadPanel } from "../components/DownloadPanel";
+import { ExpertReviewPanel } from "../components/ExpertReviewPanel";
 import { DropZone } from "../components/DropZone";
 import { FileCard } from "../components/FileCard";
 import { OfficialInfoForm } from "../components/OfficialInfoForm";
@@ -34,6 +37,7 @@ const NAV = [
   { href: "#kalite", label: "Veri kalitesi" },
   { href: "#kayitlar", label: "Kayıtlar" },
   { href: "#bilgiler", label: "Resmî bilgiler" },
+  { href: "#kontrol", label: "Son kontrol" },
   { href: "#rapor", label: "Rapor" },
 ];
 
@@ -45,13 +49,26 @@ export default function App(): ReactNode {
 
   const [info, setInfo] = useState<OfficialInfo>(EMPTY_OFFICIAL_INFO);
   const [scope, setScope] = useState<ScopeAssessment>("belirsiz");
+  const [scopeJustification, setScopeJustification] = useState("");
+  const [review, setReview] = useState<ExpertReview>(EMPTY_EXPERT_REVIEW);
   const [mandate, setMandate] = useState<{ fileName: string; notes: string[]; text: string } | null>(null);
   const [mandateBusy, setMandateBusy] = useState(false);
   const mandateInputRef = useRef<HTMLInputElement>(null);
 
   const finality = useMemo(
-    () => evaluateFinality({ info, scope, linesConfirmed: allLinesConfirmed }),
-    [info, scope, allLinesConfirmed],
+    () =>
+      evaluateFinality({
+        info,
+        scope,
+        scopeJustification,
+        linesConfirmed: allLinesConfirmed,
+        review,
+        accounting:
+          investigation === null
+            ? { accountingOk: true, sourceLocationMissing: 0, issues: [] }
+            : accountingHealthOf(investigation),
+      }),
+    [info, scope, scopeJustification, allLinesConfirmed, review, investigation],
   );
 
   const model = useMemo(() => {
@@ -59,10 +76,12 @@ export default function App(): ReactNode {
     return buildReportModel(investigation, {
       info,
       scope,
+      scopeJustification,
       linesConfirmed: allLinesConfirmed,
+      review,
       generatedAt: new Date(),
     });
-  }, [investigation, info, scope, allLinesConfirmed]);
+  }, [investigation, info, scope, scopeJustification, allLinesConfirmed, review]);
 
   const handleMandateFile = async (file: File): Promise<void> => {
     setMandateBusy(true);
@@ -111,6 +130,8 @@ export default function App(): ReactNode {
     }
     setInfo(EMPTY_OFFICIAL_INFO);
     setScope("belirsiz");
+    setScopeJustification("");
+    setReview(EMPTY_EXPERT_REVIEW);
     setMandate(null);
   };
 
@@ -390,6 +411,8 @@ export default function App(): ReactNode {
                     onChange={(next) => setInfo(next)}
                     scope={scope}
                     onScopeChange={setScope}
+                    scopeJustification={scopeJustification}
+                    onScopeJustificationChange={setScopeJustification}
                     missing={finality.missingFields}
                   />
                 </div>
@@ -402,8 +425,21 @@ export default function App(): ReactNode {
             </Section>
 
             <Section
-              id="rapor"
+              id="kontrol"
               number={6}
+              title="Bilirkişi son kontrolü ve benimseme"
+              description="Rapor yalnız bu onaylarla nihai hale gelir."
+            >
+              <div className="card">
+                <div className="card__body">
+                  <ExpertReviewPanel review={review} onChange={setReview} finality={finality} />
+                </div>
+              </div>
+            </Section>
+
+            <Section
+              id="rapor"
+              number={7}
               title="Rapor ve indirme"
               description="PDF esas çıktıdır; ekleri eksiksizdir."
             >
@@ -432,7 +468,7 @@ export default function App(): ReactNode {
 
         <Section
           id="gizlilik"
-          number={7}
+          number={8}
           title="Gizlilik ve veri işleme"
           description="Hassas kayıtlar cihazda kalır."
         >

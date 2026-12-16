@@ -23,7 +23,7 @@ export function FileCard(props: {
   const [draft, setDraft] = useState(result?.file.detection.value ?? "");
 
   const confidence = result?.file.detection.confidence ?? "yok";
-  const needsConfirmation = result !== null && (confidence === "orta" || confidence === "dusuk" || confidence === "yok");
+  const needsConfirmation = result !== null && !entry.lineConfirmed;
 
   return (
     <div
@@ -181,7 +181,7 @@ export function FileCard(props: {
                 </>
               ) : (
                 <>
-                  {needsConfirmation ? (
+                  {!entry.lineConfirmed ? (
                     <button
                       type="button"
                       className="button button--primary button--small"
@@ -205,11 +205,12 @@ export function FileCard(props: {
             </div>
           </div>
 
-          {needsConfirmation && !entry.lineConfirmed ? (
+          {needsConfirmation ? (
             <div className="mt-12">
               <Notice tone="warning" title="Hat doğrulaması gerekli">
-                Dosya başlığındaki sorgu bilgisinden incelenen hat güvenle belirlenemedi. Doğru hattı
-                doğrulamadan rapor nihai olarak işaretlenemez.
+                {confidence === "yuksek"
+                  ? "Tespit edilen hat yalnız bir öneridir (arayan alanının en sık değeri). İncelenen hattı doğrulamadan rapor nihai olarak işaretlenemez."
+                  : "Dosya bilgisinden incelenen hat güvenle belirlenemedi. Doğru hattı girin veya doğrulayın; doğrulama yapılmadan rapor nihai olarak işaretlenemez."}
               </Notice>
             </div>
           ) : null}
