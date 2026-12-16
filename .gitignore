@@ -1,0 +1,10 @@
+node_modules/
+dist/
+vendor/
+coverage/
+public/pdfjs/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example

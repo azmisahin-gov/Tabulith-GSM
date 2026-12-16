@@ -1,0 +1,3 @@
+# Tabulith GSM — hassas kayıt inceleme aracı; arama motorlarına açık değildir.
+User-agent: *
+Disallow: /

@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Tabulith SDK paketlerini indir ve SHA-256 ile doğrula
+        run: npm run sdk:verify || npm run preinstall
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: SDK paketlerini yeniden doğrula
+        run: npm run sdk:verify
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tip denetimi
+        run: npm run typecheck
+
+      - name: Testler
+        run: npm test
+
+      - name: Üretim derlemesi
+        run: npm run build
+
+      - name: Derleme çıktısını arşivle
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabulith-gsm-dist
+          path: dist
+          retention-days: 7

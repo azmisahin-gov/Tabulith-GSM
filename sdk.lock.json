@@ -1,0 +1,75 @@
+{
+  "repository": "azmisahin-gov/tabulith",
+  "release": "v3.10.0",
+  "releaseUrl": "https://github.com/azmisahin-gov/tabulith/releases/tag/v3.10.0",
+  "verifiedAt": "2026-12-16",
+  "checksumFile": "SHA256SUMS",
+  "packages": [
+    {
+      "name": "@tabulith/record-schema",
+      "version": "1.6.0",
+      "file": "tabulith-record-schema-1.6.0.tgz",
+      "sha256": "d56d2c8ebce98ff8e98621fd320fdc45411dc5509c14ef444ec76a1828247222"
+    },
+    {
+      "name": "@tabulith/parser-core",
+      "version": "1.8.1",
+      "file": "tabulith-parser-core-1.8.1.tgz",
+      "sha256": "1be5ad07fb13cfa597563b824376b27cb672338342bf6431fbda9ac7a1b69cbf"
+    },
+    {
+      "name": "@tabulith/adapter-csv",
+      "version": "1.1.2",
+      "file": "tabulith-adapter-csv-1.1.2.tgz",
+      "sha256": "344e982517f2c9b77247d236b3853d69d7dce143a1e902edfc4ede2d9e801e71"
+    },
+    {
+      "name": "@tabulith/adapter-xlsx",
+      "version": "1.3.2",
+      "file": "tabulith-adapter-xlsx-1.3.2.tgz",
+      "sha256": "dc9d09a4f2c6b9e93a186cf1c8183839514ab8b613af0eaa8abf2c23fa232303"
+    },
+    {
+      "name": "@tabulith/adapter-pdf",
+      "version": "1.4.1",
+      "file": "tabulith-adapter-pdf-1.4.1.tgz",
+      "sha256": "65dbdf1363c5fc742307825ccac7984255afc9a156ba6fd30a7551c2c60641b8"
+    },
+    {
+      "name": "@tabulith/adapter-ocr",
+      "version": "1.0.1",
+      "file": "tabulith-adapter-ocr-1.0.1.tgz",
+      "sha256": "69fd5e83cb35b630b904defeec9a827dd2e06fb47c2ffa83d00d5e167bcd2e3d"
+    },
+    {
+      "name": "@tabulith/adapter-zip",
+      "version": "1.2.1",
+      "file": "tabulith-adapter-zip-1.2.1.tgz",
+      "sha256": "61ebed4969e33c334cdbbb8dd975db7a6ec2db5b22db02497a7f8e3fa85a1863"
+    },
+    {
+      "name": "@tabulith/profile-turkcell-tr",
+      "version": "1.2.3",
+      "file": "tabulith-profile-turkcell-tr-1.2.3.tgz",
+      "sha256": "ece4d8958772b90bc24d9d1139069ef06e16df09a41050bb7fc453564366c892"
+    },
+    {
+      "name": "@tabulith/profile-vodafone-tr",
+      "version": "1.1.4",
+      "file": "tabulith-profile-vodafone-tr-1.1.4.tgz",
+      "sha256": "3e7bd80e18049506e9fe7902d9205bc695e98d442df5f9e7867747dfe4107e3c"
+    },
+    {
+      "name": "@tabulith/validation",
+      "version": "1.1.1",
+      "file": "tabulith-validation-1.1.1.tgz",
+      "sha256": "0f475dbed6f8c04aa7a6702618d76b94bbffe3d25983cf92e613ba9f10f58f77"
+    },
+    {
+      "name": "@tabulith/worker-protocol",
+      "version": "1.2.1",
+      "file": "tabulith-worker-protocol-1.2.1.tgz",
+      "sha256": "9ab5962548c6f2398a23aca0961bcfdd24e7fd367f8204c0ffe1b36f1ba7bf02"
+    }
+  ]
+}

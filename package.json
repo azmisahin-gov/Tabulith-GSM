@@ -1,0 +1,56 @@
+{
+  "name": "tabulith-gsm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tabulith GSM — GSM haberleşme kayıtlarının yerel teknik incelenmesi ve bilirkişi raporu üretimi",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "preinstall": "node scripts/fetch-sdk.mjs",
+    "sdk:verify": "node scripts/fetch-sdk.mjs --check",
+    "assets:pdfjs": "node scripts/copy-pdfjs-assets.mjs",
+    "dev": "npm run assets:pdfjs && vite",
+    "build": "npm run assets:pdfjs && tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@e965/xlsx": "^0.20.3",
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@tabulith/adapter-csv": "file:vendor/tabulith-adapter-csv-1.1.2.tgz",
+    "@tabulith/adapter-ocr": "file:vendor/tabulith-adapter-ocr-1.0.1.tgz",
+    "@tabulith/adapter-pdf": "file:vendor/tabulith-adapter-pdf-1.4.1.tgz",
+    "@tabulith/adapter-xlsx": "file:vendor/tabulith-adapter-xlsx-1.3.2.tgz",
+    "@tabulith/adapter-zip": "file:vendor/tabulith-adapter-zip-1.2.1.tgz",
+    "@tabulith/parser-core": "file:vendor/tabulith-parser-core-1.8.1.tgz",
+    "@tabulith/profile-turkcell-tr": "file:vendor/tabulith-profile-turkcell-tr-1.2.3.tgz",
+    "@tabulith/profile-vodafone-tr": "file:vendor/tabulith-profile-vodafone-tr-1.1.4.tgz",
+    "@tabulith/record-schema": "file:vendor/tabulith-record-schema-1.6.0.tgz",
+    "@tabulith/validation": "file:vendor/tabulith-validation-1.1.1.tgz",
+    "@tabulith/worker-protocol": "file:vendor/tabulith-worker-protocol-1.2.1.tgz",
+    "docx": "^9.5.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^24.3.0",
+    "@types/react": "^19.1.10",
+    "@types/react-dom": "^19.1.7",
+    "@vitejs/plugin-react": "^5.0.0",
+    "eslint": "^9.35.0",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.42.0",
+    "vite": "^7.1.3",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}
