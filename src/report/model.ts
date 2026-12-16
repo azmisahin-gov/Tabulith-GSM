@@ -316,6 +316,24 @@ function sectionMethod(investigation: Investigation): ReportSection {
         "sürümleri doğrudan kullanılan profil nesnesinden okunmuştur.",
     },
     {
+      kind: "table",
+      table: table(
+        [
+          { header: "Dosya", width: 30 },
+          { header: "Saat dilimi", width: 16 },
+          { header: "Kaynak", width: 16 },
+          { header: "Açıklama", width: 38 },
+        ],
+        investigation.files.map((file) => [
+          file.fileName,
+          file.timezone ?? "—",
+          TIMEZONE_SOURCE_LABELS[file.timezoneSource],
+          file.timezoneNote,
+        ]),
+        { caption: "Tablo 5 — Saat dilimi bilgisinin kaynağı" },
+      ),
+    },
+    {
       kind: "list",
       ordered: true,
       items: [
@@ -391,7 +409,7 @@ function sectionSummary(investigation: Investigation, options: ReportOptions): R
       kind: "paragraph",
       text: "Bütün kaynak dosyaların bir arada özeti aşağıdadır. Değerler yalnız okunan kayıtlardan hesaplanmıştır.",
     },
-    { kind: "table", table: twoColumnTable(rows, "Tablo 5 — Genel inceleme özeti") },
+    { kind: "table", table: twoColumnTable(rows, "Tablo 6 — Genel inceleme özeti") },
   ];
 
   if (options.includeCharts !== false) {
@@ -558,18 +576,18 @@ function sectionLines(investigation: Investigation): ReportSection {
           ],
           ["Yönü belirlenemeyen kayıt", formatNumber(line.unknownDirectionCount)],
         ],
-        `Tablo 6.${index + 1} — ${displayNumber(line.display, line.e164)} hattı özeti`,
+        `Tablo 7.${index + 1} — ${displayNumber(line.display, line.e164)} hattı özeti`,
       ),
     });
     blocks.push({
       kind: "table",
-      table: { ...lineTypeTable(line), caption: `Tablo 6.${index + 1}a — Kayıt türlerine göre dağılım` },
+      table: { ...lineTypeTable(line), caption: `Tablo 7.${index + 1}a — Kayıt türlerine göre dağılım` },
     });
     blocks.push({
       kind: "table",
       table: {
         ...lineDirectionTable(line),
-        caption: `Tablo 6.${index + 1}b — Yönlere göre dağılım`,
+        caption: `Tablo 7.${index + 1}b — Yönlere göre dağılım`,
       },
     });
     if (line.reviewCount > 0) {
@@ -728,7 +746,7 @@ function sectionQuality(investigation: Investigation): ReportSection {
       kind: "paragraph",
       text: "Aşağıdaki tablolar incelemenin veri kalitesi durumunu ve sınırlarını gösterir. Hiçbir kayıt sessizce atlanmamıştır; atlanan ve reddedilen satırlar sayılmıştır.",
     },
-    { kind: "table", table: twoColumnTable(qualityRows, "Tablo 7 — Veri kalitesi göstergeleri") },
+    { kind: "table", table: twoColumnTable(qualityRows, "Tablo 8 — Veri kalitesi göstergeleri") },
     {
       kind: "table",
       table: table(
@@ -741,7 +759,7 @@ function sectionQuality(investigation: Investigation): ReportSection {
           { header: "Atlanan satır", width: 18, align: "right" },
         ],
         accountingRows,
-        { caption: "Tablo 8 — Dosya bazında kaynak muhasebesi" },
+        { caption: "Tablo 9 — Dosya bazında kaynak muhasebesi" },
       ),
     },
     {
@@ -754,7 +772,7 @@ function sectionQuality(investigation: Investigation): ReportSection {
           { header: "Sonuç", width: 28 },
         ],
         reconciliationRows,
-        { caption: "Tablo 9 — Bildirilen kayıt sayısı ile hesaplanan sayının karşılaştırılması" },
+        { caption: "Tablo 10 — Bildirilen kayıt sayısı ile hesaplanan sayının karşılaştırılması" },
       ),
     },
   ];
@@ -781,7 +799,7 @@ function sectionQuality(investigation: Investigation): ReportSection {
           warning.message,
           formatNumber(warning.count),
         ]),
-        { caption: "Tablo 10 — Ayrıştırma uyarıları" },
+        { caption: "Tablo 11 — Ayrıştırma uyarıları" },
       ),
     });
   }
@@ -796,7 +814,7 @@ function sectionQuality(investigation: Investigation): ReportSection {
           { header: "Öneri", width: 30 },
         ],
         investigation.errors.map((error) => [error.code, error.message, error.suggestion]),
-        { caption: "Tablo 11 — Açık hatalar" },
+        { caption: "Tablo 12 — Açık hatalar" },
       ),
     });
   }

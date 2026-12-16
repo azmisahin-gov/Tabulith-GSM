@@ -98,6 +98,19 @@ describe("Rapor modeli ve çıktılar", () => {
     expect(Math.round(portrait[0]!.width)).toBe(595);
   });
 
+  it("saat dilimi bilgisinin kaynağını ve varsayımını açıkça yazar", async () => {
+    const { model } = await buildModel();
+    const pdf = await generatePdf(model, loadFonts());
+    const extracted = await extractPdf(pdf);
+
+    // Turkcell: saat dilimi kaynak belgede bildirilir.
+    expect(extracted.text).toContain("Saat dilimi bilgisinin kaynağı");
+    expect(extracted.text).toContain("Kaynak belge");
+    // Vodafone: dosyada saat dilimi yok; değer kullanıcı teyidine dayanır.
+    expect(extracted.text).toContain("kullanıcı teyidine dayanır");
+    expect(extracted.text).toContain("dosyanın kendi bildirimi değildir");
+  });
+
   it("taslak raporda uyarı ve eksik alan işaretlerini görünür kılar", async () => {
     const { model } = await buildModel({ ...COMPLETE_INFO, expertRegistryNumber: null }, "belirsiz");
     const pdf = await generatePdf(model, loadFonts());

@@ -117,6 +117,11 @@ export function FileCard(props: {
               <div className="stat__hint">{formatLocalDateTime(result.file.lastRecordAt) ?? "—"}</div>
             </div>
             <div>
+              <div className="stat__label">Saat dilimi</div>
+              <div className="stat__value stat__value--small">{result.file.timezone ?? "—"}</div>
+              <div className="stat__hint">{result.file.timezoneNote}</div>
+            </div>
+            <div>
               <div className="stat__label">Kapsam</div>
               <div className="stat__value stat__value--small">
                 {result.file.format === "pdf"

@@ -166,8 +166,10 @@ Testler sentetik verilerle çalışır; depoda gerçek operatör kaydı bulunmaz
 
 ## Bilinen sınırlar
 
-- PDF.js bir Web Worker içinde kendi işçisini başlatamaz (`window` gerekir); ayrıştırma
-  uygulamanın kendi Worker thread'inde yürür. Arayüz yine kilitlenmez.
+- PDF.js bir Web Worker içinde kendi işçisini başlatamaz ve standart yazı tipi verilerini
+  `document.baseURI` üzerinden ister (PDF.js'in main-thread varsayımı). Ayrıştırma
+  uygulamanın kendi Worker thread'inde yürür, arayüz kilitlenmez. Gömülü yazı tipi olmayan
+  PDF'lerde metin çıkarımı çalışır; glif genişlikleri PDF.js'in yedek ölçümüne dayanır.
 - OCR kullanılmaz; taranmış (metin katmanı olmayan) PDF'ler okunamaz ve bu durum açıkça
   bildirilir.
 - Şifreli XLSX/PDF desteği SDK'ya bağlıdır; uygulama parola istemez ve parola saklamaz.
