@@ -156,6 +156,21 @@ bilirkişi kontrolü bekleniyor → kontrol edildi ve benimsendi → nihai rapor
 Büyük dosyalarda PDF üretimi birkaç saniye sürebilir; işlem arka planda yürür, arayüz
 kilitlenmez.
 
+### Anonim değerlendirme nüshası
+
+Raporu bir dış değerlendirme sistemine veya uzmana vermek isterseniz **"Anonim değerlendirme
+nüshası üret"** kutusunu işaretleyin. Bu seçenekte:
+
+- görevlendiren merci, dosya numarası, taraf ve bilirkişi bilgileri `[Anonim]` olur;
+- telefon numaraları uzunluğu korunarak maskelenir (`05551110001` → `05550000001`); aynı numara
+  her yerde aynı maskeyi alır;
+- dosya adları `Dosya-1.pdf`, `Dosya-2.xlsx` biçimine döner, SHA-256 özetleri `[anonim]` olur;
+- **kayıt sayıları, tür/yön dağılımı, tarihler, süreler, kayıt referansları ve ek tablolarının
+  yapısı birebir korunur.**
+
+Kapakta ve 1. bölümde nüshanın anonim olduğunu belirten bir uyarı yer alır. Nüsha, özgün raporla
+aynı sayımları taşıdığı için dış değerlendirme ve geri bildirim için uygundur.
+
 ## 9. İncelemeyi temizleyin
 
 Raporu indirdikten sonra **"İncelemeyi temizle"** düğmesiyle:

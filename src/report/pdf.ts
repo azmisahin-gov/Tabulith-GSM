@@ -564,7 +564,12 @@ function drawCover(layout: Layout, model: ReportModel): void {
     center(line, 11, true, COLORS.muted);
     y -= 16;
   }
-  y -= 22;
+  if (model.meta.anonymized) {
+    const note = "Anonim değerlendirme nüshası — künye bilgileri, dosya adları ve iletişim numaraları kaldırılmıştır.";
+    center(note, 8.2, false, COLORS.muted);
+    y -= 14;
+  }
+  y -= 10;
 
   if (model.draft.isDraft) {
     const boxWidth = width - MARGIN_X * 2;

@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { anonymizeReport } from "../report/anonymize";
 import { generateDocx } from "../report/docx";
 import { generatePdf } from "../report/pdf";
 import { generateXlsx } from "../report/xlsx";
@@ -19,6 +20,13 @@ async function loadFont(url: string): Promise<Uint8Array> {
 
 async function generate(request: ReportRequest): Promise<void> {
   try {
+    const anonymized =
+      request.anonymize === true
+        ? anonymizeReport(request.model, request.investigation)
+        : { model: request.model, investigation: request.investigation };
+    const model = anonymized.model;
+    const investigation = anonymized.investigation;
+
     let bytes: Uint8Array;
     if (request.format === "pdf") {
       post({ type: "report-progress", requestId: request.requestId, stage: "Rapor düzeni hazırlanıyor" });
@@ -26,13 +34,13 @@ async function generate(request: ReportRequest): Promise<void> {
         loadFont(request.fontUrls.regular),
         loadFont(request.fontUrls.bold),
       ]);
-      bytes = await generatePdf(request.model, { regular, bold });
+      bytes = await generatePdf(model, { regular, bold });
     } else if (request.format === "docx") {
       post({ type: "report-progress", requestId: request.requestId, stage: "DOCX belgesi oluşturuluyor" });
-      bytes = await generateDocx(request.model);
+      bytes = await generateDocx(model);
     } else {
       post({ type: "report-progress", requestId: request.requestId, stage: "XLSX çalışma kitabı oluşturuluyor" });
-      bytes = generateXlsx(request.investigation, request.model);
+      bytes = generateXlsx(investigation, model);
     }
 
     const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;

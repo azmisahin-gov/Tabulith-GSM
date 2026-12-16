@@ -17,9 +17,19 @@ export interface ExportState {
 
 const IDLE: ExportState = { status: "idle", stage: "", error: null };
 
+export interface ReportExportOptions {
+  /** Anonim değerlendirme nüshası üret. */
+  anonymize?: boolean;
+}
+
 export interface ReportExportApi {
   states: Record<ReportFormat, ExportState>;
-  generate(format: ReportFormat, model: ReportModel, investigation: Investigation): Promise<void>;
+  generate(
+    format: ReportFormat,
+    model: ReportModel,
+    investigation: Investigation,
+    options?: ReportExportOptions,
+  ): Promise<void>;
   reset(): void;
 }
 
@@ -94,7 +104,12 @@ export function useReportExport(fontUrls: { regular: string; bold: string }): Re
   }, []);
 
   const generate = useCallback(
-    (format: ReportFormat, model: ReportModel, investigation: Investigation): Promise<void> => {
+    (
+      format: ReportFormat,
+      model: ReportModel,
+      investigation: Investigation,
+      options: ReportExportOptions = {},
+    ): Promise<void> => {
       const worker = workerRef.current;
       if (!worker) return Promise.resolve();
       const requestId = crypto.randomUUID();
@@ -103,7 +118,15 @@ export function useReportExport(fontUrls: { regular: string; bold: string }): Re
         ...current,
         [format]: { status: "working", stage: "Hazırlanıyor", error: null },
       }));
-      worker.postMessage({ type: "generate", requestId, format, model, investigation, fontUrls });
+      worker.postMessage({
+        type: "generate",
+        requestId,
+        format,
+        model,
+        investigation,
+        fontUrls,
+        anonymize: options.anonymize === true,
+      });
       return Promise.resolve();
     },
     [fontUrls],

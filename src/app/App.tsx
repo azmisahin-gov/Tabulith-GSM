@@ -51,6 +51,7 @@ export default function App(): ReactNode {
   const [scope, setScope] = useState<ScopeAssessment>("belirsiz");
   const [scopeJustification, setScopeJustification] = useState("");
   const [review, setReview] = useState<ExpertReview>(EMPTY_EXPERT_REVIEW);
+  const [anonymizeExport, setAnonymizeExport] = useState(false);
   const [mandate, setMandate] = useState<{ fileName: string; notes: string[]; text: string } | null>(null);
   const [mandateBusy, setMandateBusy] = useState(false);
   const mandateInputRef = useRef<HTMLInputElement>(null);
@@ -450,7 +451,13 @@ export default function App(): ReactNode {
                     investigation={investigation}
                     finality={finality}
                     states={report.states}
-                    onGenerate={(format) => void report.generate(format, model, investigation)}
+                    anonymize={anonymizeExport}
+                    onAnonymizeChange={setAnonymizeExport}
+                    onGenerate={(format) =>
+                      void report.generate(format, model, investigation, {
+                        anonymize: anonymizeExport,
+                      })
+                    }
                   />
                   <div className="card">
                     <div className="card__body">

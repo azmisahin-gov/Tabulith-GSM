@@ -71,6 +71,8 @@ export interface ReportRequest {
   model: ReportModel;
   investigation: Investigation;
   fontUrls: { regular: string; bold: string };
+  /** Anonim değerlendirme nüshası üretilsin mi. */
+  anonymize?: boolean;
 }
 
 export interface ReportProgressResponse {

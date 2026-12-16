@@ -251,8 +251,16 @@ function coverChildren(model: ReportModel): (Paragraph | Table)[] {
       size: 22,
       color: MUTED,
       alignment: AlignmentType.CENTER,
-      spacingAfter: 320,
+      spacingAfter: model.meta.anonymized ? 120 : 320,
     }),
+    ...(model.meta.anonymized
+      ? [
+          paragraph(
+            "Anonim değerlendirme nüshası — künye bilgileri, dosya adları ve iletişim numaraları kaldırılmıştır.",
+            { size: 16, color: MUTED, alignment: AlignmentType.CENTER, spacingAfter: 320 },
+          ),
+        ]
+      : []),
   ];
 
   if (model.draft.isDraft) {

@@ -36,6 +36,8 @@ export function DownloadPanel(props: {
   investigation: Investigation;
   finality: Finality;
   states: Record<ReportFormat, ExportState>;
+  anonymize: boolean;
+  onAnonymizeChange(value: boolean): void;
   onGenerate(format: ReportFormat): void;
 }): ReactNode {
   const { finality, states } = props;
@@ -61,6 +63,24 @@ export function DownloadPanel(props: {
         )}
       </Notice>
 
+      <label className={`radio-option${props.anonymize ? " radio-option--active" : ""}`} htmlFor="anonymize-export">
+        <input
+          id="anonymize-export"
+          type="checkbox"
+          checked={props.anonymize}
+          onChange={(event) => props.onAnonymizeChange(event.target.checked)}
+        />
+        <span>
+          <strong>Anonim değerlendirme nüshası üret</strong>
+          <br />
+          <span className="small muted">
+            Künye bilgileri, dosya adları, SHA-256 özetleri ve iletişim numaraları maskelenir. Kayıt
+            sayıları, tablolar, tarih aralıkları ve kayıt referansları birebir korunur; nüsha, özgün
+            raporla aynı yapıyı taşır. Dış değerlendirme ve geri bildirim içindir.
+          </span>
+        </span>
+      </label>
+
       <div className="download-list">
         {FORMATS.map((entry) => {
           const state = states[entry.format];
@@ -84,7 +104,11 @@ export function DownloadPanel(props: {
                 </button>
                 <span className="download-card__status" aria-live="polite">
                   {state.status === "working" ? state.stage : null}
-                  {state.status === "ready" ? "İndirme başlatıldı." : null}
+                  {state.status === "ready"
+                    ? props.anonymize
+                      ? "Anonim nüsha indirildi."
+                      : "İndirme başlatıldı."
+                    : null}
                   {state.status === "error" ? `Hata: ${state.error ?? "bilinmeyen"}` : null}
                   {state.status === "idle" ? (blocked ? "Taslak çıktı" : "Nihai rapor") : null}
                 </span>

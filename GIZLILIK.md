@@ -65,6 +65,18 @@ Service Worker yalnız **uygulama kabuğunu** önbelleğe alır:
 - Yerel kalıcı kayıt (ör. IndexedDB) bu sürümde kullanılmaz. Eklenirse yalnız kullanıcı açıkça
   seçtiğinde etkinleşir ve incelemeyi tamamen silme seçeneği bulunur.
 
+## 4a. Anonim değerlendirme nüshası
+
+Raporu dış değerlendirmeye vermek için "Anonim değerlendirme nüshası üret" seçeneği kullanılabilir.
+Bu seçenek yalnız tanımlayıcı metinleri maskeler:
+
+- künye alanları (merci, dosya no, taraflar, bilirkişi, tarihler) `[Anonim]`,
+- telefon numaraları (uzunluk ve ilk dört hane korunur, sıra numarasıyla maskelenir),
+- dosya adları (`Dosya-1.pdf` …) ve SHA-256 özetleri (`[anonim]`).
+
+Kayıt sayıları, sınıflandırmalar, tarih aralıkları, kayıt referansları ve eklerin yapısı
+değiştirilmez. Maskeleme cihazda yapılır; hiçbir veri dışarı gönderilmez.
+
 ## 5. Cihazlar arası kullanım
 
 PWA her cihaza ayrı kurulur. İnceleme dosyaları cihazın yerel belleğinde bulunduğundan bir
