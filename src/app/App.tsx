@@ -101,7 +101,17 @@ export default function App(): ReactNode {
     }
     reset();
     report.reset();
+    setMandate(null);
     await clearAppCaches();
+  };
+
+  const handleClearCaseInfo = (): void => {
+    if (!window.confirm("Künye bilgileri ve görevlendirme metni silinecek. Devam edilsin mi?")) {
+      return;
+    }
+    setInfo(EMPTY_OFFICIAL_INFO);
+    setScope("belirsiz");
+    setMandate(null);
   };
 
   const totals = investigation?.totals;
@@ -442,7 +452,12 @@ export default function App(): ReactNode {
                 </li>
                 <li>
                   Kayıtlar varsayılan olarak kalıcı saklanmaz. <strong>İncelemeyi temizle</strong>{" "}
-                  düğmesi bellekteki bütün kayıtları ve dosya referanslarını siler.
+                  düğmesi bellekteki bütün kayıtları, dosya referanslarını ve görevlendirme
+                  yazısından çıkarılan metni siler.
+                </li>
+                <li>
+                  Künye alanlarına yazdığınız bilgiler de yalnız bu oturumda tutulur;{" "}
+                  <strong>Künye bilgilerini temizle</strong> düğmesiyle silinebilir.
                 </li>
                 <li>
                   GitHub Pages barındırma sağlayıcısı, güvenlik amacıyla ziyaretçi IP adreslerini
@@ -454,6 +469,16 @@ export default function App(): ReactNode {
                   sürümün kapsamı dışındadır.
                 </li>
               </ul>
+              <div className="inline mt-16">
+                <button
+                  type="button"
+                  className="button button--secondary button--small"
+                  onClick={handleClearCaseInfo}
+                >
+                  Künye bilgilerini temizle
+                </button>
+                <span className="small muted">Künye alanları, görevlendirme metni ve kapsam seçimi silinir.</span>
+              </div>
             </div>
           </div>
         </Section>

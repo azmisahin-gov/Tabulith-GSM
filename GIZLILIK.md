@@ -58,8 +58,10 @@ Service Worker yalnız **uygulama kabuğunu** önbelleğe alır:
   silinir.
 - `İncelemeyi temizle` düğmesi:
   - bellekteki bütün kayıtları ve dosya referanslarını siler,
+  - görevlendirme yazısından çıkarılan metni siler,
   - uygulamanın kendi önbelleklerini temizler,
   - indirilmiş raporlara dokunmaz (onlar kullanıcının cihazındaki dosyalardır).
+- `Künye bilgilerini temizle` düğmesi, forma yazılan resmî bilgileri ve kapsam seçimini siler.
 - Yerel kalıcı kayıt (ör. IndexedDB) bu sürümde kullanılmaz. Eklenirse yalnız kullanıcı açıkça
   seçtiğinde etkinleşir ve incelemeyi tamamen silme seçeneği bulunur.
 
