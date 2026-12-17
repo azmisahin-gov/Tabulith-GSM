@@ -31,7 +31,7 @@ async function generate(request: ReportRequest): Promise<void> {
       post({ type: "report-progress", requestId: request.requestId, stage: "Rapor belgesi hazırlanıyor" });
       return generateDocx(model);
     };
-    const xlsx = (): Uint8Array => {
+    const xlsx = async (): Promise<Uint8Array> => {
       post({ type: "report-progress", requestId: request.requestId, stage: "Kayıt dökümü hazırlanıyor" });
       return generateXlsx(investigation, model);
     };
@@ -42,12 +42,12 @@ async function generate(request: ReportRequest): Promise<void> {
       bytes = await docx();
       fileName = REPORT_FILE_NAMES.docx;
     } else if (request.format === "xlsx") {
-      bytes = xlsx();
+      bytes = await xlsx();
       fileName = REPORT_FILE_NAMES.xlsx;
     } else {
       post({ type: "report-progress", requestId: request.requestId, stage: "Dosyalar paketleniyor" });
       const docxBytes = await docx();
-      const xlsxBytes = xlsx();
+      const xlsxBytes = await xlsx();
       bytes = createZip([
         { name: REPORT_FILE_NAMES.docx, bytes: docxBytes },
         { name: REPORT_FILE_NAMES.xlsx, bytes: xlsxBytes },

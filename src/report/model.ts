@@ -18,6 +18,7 @@ import type {
   Investigation,
   LineSummary,
   OfficialInfo,
+  OperatorLetter,
   ScopeAssessment,
 } from "../domain/types";
 import {
@@ -65,6 +66,8 @@ export const EVIDENCE_LIMITS = [
 
 export interface ReportOptions {
   info: OfficialInfo;
+  /** Dosya bazında operatör üst yazıları. */
+  operatorLetters?: readonly OperatorLetter[];
   scope: ScopeAssessment;
   scopeJustification: string | null;
   linesConfirmed: boolean;
@@ -352,24 +355,30 @@ function sectionDocuments(context: BuildContext): ReportSection {
     },
   ];
 
-  if (options.info.operatorLetter !== null && options.info.operatorLetter.trim() !== "") {
+  const letters = (options.operatorLetters ?? []).filter(
+    (letter) => letter.text !== null && letter.text.trim() !== "",
+  );
+  if (letters.length > 0) {
     blocks.push({
       kind: "table",
       table: table(
         context,
-        "Operatör üst yazısı",
+        "Operatör üst yazıları",
         [
-          { header: "Üst yazı sayısı", width: 22 },
-          { header: "Tarih", width: 20 },
-          { header: "Abonelik bildirimi", width: 58 },
+          { header: "Dosya", width: 26 },
+          { header: "Üst yazı sayısı", width: 18 },
+          { header: "Tarih", width: 16 },
+          { header: "Abonelik bildirimi", width: 40 },
         ],
-        [
-          [
-            valueOrMissing(options.info.operatorLetterNumber, "—"),
-            valueOrMissing(options.info.operatorLetterDate, "—"),
-            options.info.operatorLetter,
-          ],
-        ],
+        letters.map((letter) => {
+          const file = investigation.files.find((entry) => entry.fileId === letter.fileId);
+          return [
+            file?.fileName ?? letter.fileId,
+            valueOrMissing(letter.number, "—"),
+            valueOrMissing(letter.date, "—"),
+            letter.text ?? "—",
+          ];
+        }),
         { fontSize: 7.8 },
       ),
     });

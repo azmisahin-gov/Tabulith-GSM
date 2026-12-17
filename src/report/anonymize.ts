@@ -259,12 +259,12 @@ export function anonymizeReport(model: ReportModel, investigation: Investigation
           if (block.kind === "note" && block.title === "Operatör üst yazısı") {
             return { ...block, text: WITHHELD };
           }
-          if (block.kind === "table" && block.table.caption?.includes("Operatör üst yazısı") === true) {
+          if (block.kind === "table" && block.table.caption?.includes("Operatör üst yazı") === true) {
             return {
               ...block,
               table: {
                 ...block.table,
-                rows: block.table.rows.map((row) => row.map(() => WITHHELD)),
+                rows: block.table.rows.map((row) => [row[0] ?? WITHHELD, WITHHELD, WITHHELD, WITHHELD]),
               },
             };
           }

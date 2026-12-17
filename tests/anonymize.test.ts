@@ -19,9 +19,6 @@ const INFO: OfficialInfo = {
   expertRegistryNumber: "12345",
   reportDate: "16.12.2026",
   mandateText: "GSM kayıtlarının incelenmesi.",
-  operatorLetter: "Sayı: 2026/456 — 05551110001 numaralı hat A. Yılmaz adına kayıtlıdır.",
-  operatorLetterNumber: "2026/456",
-  operatorLetterDate: "10.12.2026",
 };
 
 const REVIEW: ExpertReview = {
@@ -41,6 +38,14 @@ async function build() {
     scopeJustification: "Görev, kayıtların envanteri ve teknik dökümüyle sınırlıdır.",
     linesConfirmed: true,
     review: REVIEW,
+    operatorLetters: [
+      {
+        fileId: "F1",
+        number: "2026/456",
+        date: "10.12.2026",
+        text: "05551110001 numaralı hat A. Yılmaz adına kayıtlıdır.",
+      },
+    ],
     generatedAt: new Date("2026-12-16T09:30:00.000Z"),
   });
   return { investigation, model, anonymized: anonymizeReport(model, investigation) };
@@ -85,7 +90,7 @@ describe("Anonim değerlendirme nüshası", () => {
     const { anonymized } = await build();
     const serialized = JSON.stringify(anonymized.model);
     expect(serialized).not.toContain("adına kayıtlıdır");
-    expect(serialized).toContain("Operatör üst yazısı");
+    expect(serialized).toContain("Operatör üst yazıları");
   });
 
   it("sayımları, bölümleri ve tablo satırlarını birebir korur", async () => {
@@ -136,7 +141,7 @@ describe("Anonim değerlendirme nüshası", () => {
 
   it("XLSX nüshası maskelenir, satır sayısı korunur", async () => {
     const { investigation, anonymized } = await build();
-    const xlsx = generateXlsx(anonymized.investigation, anonymized.model);
+    const xlsx = await generateXlsx(anonymized.investigation, anonymized.model);
     const { utils, read } = await import("@e965/xlsx");
     const workbook = read(xlsx, { type: "array" });
     const rows = utils.sheet_to_json<(string | number)[]>(workbook.Sheets["Özet"]!, { header: 1 });
@@ -144,7 +149,7 @@ describe("Anonim değerlendirme nüshası", () => {
 
     const sheetName = workbook.SheetNames.find((name) => name.startsWith("1 - "))!;
     const data = utils.sheet_to_json<(string | number)[]>(workbook.Sheets[sheetName]!, { header: 1 });
-    const callerCells = data.slice(7).map((row) => String(row[6] ?? ""));
+    const callerCells = data.slice(8).map((row) => String(row[5] ?? ""));
     expect(callerCells.length).toBe(9);
     expect(callerCells).toContain(anonymized.investigation.records[0]!.callerRaw ?? "");
     for (const record of investigation.records) {

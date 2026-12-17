@@ -34,6 +34,7 @@
     "@tabulith/validation": "file:vendor/tabulith-validation-1.1.1.tgz",
     "@tabulith/worker-protocol": "file:vendor/tabulith-worker-protocol-1.2.1.tgz",
     "docx": "^9.5.1",
+    "exceljs": "^4.4.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"

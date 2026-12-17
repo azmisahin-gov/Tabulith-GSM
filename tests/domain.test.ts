@@ -139,9 +139,6 @@ describe("Rapor nihailik kuralları", () => {
     expertRegistryNumber: "12345",
     reportDate: "16.12.2026",
     mandateText: "GSM kayıtlarının incelenmesi.",
-    operatorLetter: null,
-    operatorLetterNumber: null,
-    operatorLetterDate: null,
   };
 
   it("eksik alan varken nihai işaretlenemez", () => {

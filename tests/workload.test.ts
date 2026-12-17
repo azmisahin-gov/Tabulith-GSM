@@ -18,9 +18,6 @@ const INFO: OfficialInfo = {
   expertRegistryNumber: "12345",
   reportDate: "16.12.2026",
   mandateText: "GSM kayıtlarının incelenmesi.",
-  operatorLetter: null,
-  operatorLetterNumber: null,
-  operatorLetterDate: null,
 };
 
 const REVIEW: ExpertReview = {
@@ -49,6 +46,7 @@ describe("Gerçek kullanım hacmi (1.900 + 5.000 + 300 kayıt)", () => {
       scopeJustification: "Görev, kayıtların envanteri ve teknik dökümüyle sınırlıdır.",
       linesConfirmed: true,
       review: REVIEW,
+      operatorLetters: [],
       generatedAt: new Date("2026-12-16T09:30:00.000Z"),
     });
     expect(model.meta.isFinal).toBe(true);
@@ -60,7 +58,7 @@ describe("Gerçek kullanım hacmi (1.900 + 5.000 + 300 kayıt)", () => {
     expect(text).not.toContain("TASLAK");
     expect(text.length).toBeLessThan(400_000);
 
-    const xlsx = generateXlsx(investigation, model);
+    const xlsx = await generateXlsx(investigation, model);
     expect(xlsx.byteLength).toBeGreaterThan(100_000);
     const { utils, read } = await import("@e965/xlsx");
     const workbook = read(xlsx, { type: "array" });

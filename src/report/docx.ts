@@ -92,8 +92,8 @@ function normalizedWidths(columns: readonly TableColumn[]): number[] {
 }
 
 function buildTable(table: ReportTable): Table {
-  const fontSize =
-    table.fontSize !== undefined ? Math.round(table.fontSize * 2) : table.compact === true ? ANNEX_SIZE : SMALL_SIZE;
+  // Rapor içindeki bütün tablolar aynı punto ile yazılır (7 pt).
+  const fontSize = ANNEX_SIZE;
   const widths = normalizedWidths(table.columns);
   const headerRow = new TableRow({
     tableHeader: true,

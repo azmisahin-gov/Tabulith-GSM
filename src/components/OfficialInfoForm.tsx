@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import {
   OFFICIAL_INFO_FIELDS,
   type OfficialInfo,
+  type ParsedFile,
   type ScopeAssessment,
 } from "../domain/types";
 import { Notice } from "./Section";
@@ -32,6 +33,9 @@ export function OfficialInfoForm(props: {
   scopeJustification: string;
   onScopeJustificationChange(value: string): void;
   missing: { key: keyof OfficialInfo; label: string }[];
+  files: readonly ParsedFile[];
+  letters: Record<string, { number: string; date: string; text: string }>;
+  onLetterChange(fileId: string, field: "number" | "date" | "text", value: string): void;
 }): ReactNode {
   const { info, onChange } = props;
 
@@ -82,6 +86,60 @@ export function OfficialInfoForm(props: {
           );
         })}
       </div>
+
+      {props.files.length > 0 ? (
+        <div>
+          <h3 className="section__title" style={{ fontSize: 15, marginBottom: 8 }}>
+            Operatör üst yazıları (isteğe bağlı)
+          </h3>
+          <p className="small muted" style={{ marginBottom: 10 }}>
+            Her kaynak dosya için operatörün gönderdiği üst yazının sayısı, tarihi ve abonelik
+            bildirimi girilebilir. Girilen bilgiler rapora aynen aktarılır; anonim nüshada gizlenir.
+          </p>
+          <div className="stack">
+            {props.files.map((file) => {
+              const letter = props.letters[file.fileId] ?? { number: "", date: "", text: "" };
+              return (
+                <div key={file.fileId} className="card" style={{ boxShadow: "none" }}>
+                  <div className="card__body">
+                    <div className="file-card__name" style={{ fontSize: 13.5 }}>
+                      {file.fileName} · {file.operatorLabel}
+                    </div>
+                    <div className="form-grid mt-8">
+                      <div className="field">
+                        <label htmlFor={`letter-number-${file.fileId}`}>Üst yazı sayısı</label>
+                        <input
+                          id={`letter-number-${file.fileId}`}
+                          value={letter.number}
+                          onChange={(event) => props.onLetterChange(file.fileId, "number", event.target.value)}
+                        />
+                      </div>
+                      <div className="field">
+                        <label htmlFor={`letter-date-${file.fileId}`}>Üst yazı tarihi</label>
+                        <input
+                          id={`letter-date-${file.fileId}`}
+                          value={letter.date}
+                          onChange={(event) => props.onLetterChange(file.fileId, "date", event.target.value)}
+                        />
+                      </div>
+                      <div className="field field--wide">
+                        <label htmlFor={`letter-text-${file.fileId}`}>Abonelik bildirimi</label>
+                        <textarea
+                          id={`letter-text-${file.fileId}`}
+                          rows={2}
+                          value={letter.text}
+                          onChange={(event) => props.onLetterChange(file.fileId, "text", event.target.value)}
+                          placeholder="Örn. 05551110001 numaralı hat ilgili aboneye aittir."
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <div>
         <h3 className="section__title" style={{ fontSize: 15, marginBottom: 8 }}>

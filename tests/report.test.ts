@@ -19,9 +19,6 @@ const COMPLETE_INFO: OfficialInfo = {
   expertRegistryNumber: "12345",
   reportDate: "16.12.2026",
   mandateText: "GSM kayıtlarının incelenmesi.",
-  operatorLetter: "Sayı: 2026/456 — 05551110001 numaralı hat ilgili aboneye aittir.",
-  operatorLetterNumber: "2026/456",
-  operatorLetterDate: "10.12.2026",
 };
 
 const COMPLETE_REVIEW: ExpertReview = {
@@ -48,6 +45,14 @@ async function buildModel(
     scopeJustification: justification,
     linesConfirmed: true,
     review,
+    operatorLetters: [
+      {
+        fileId: "F1",
+        number: "2026/456",
+        date: "10.12.2026",
+        text: "05551110001 numaralı hat ilgili aboneye aittir.",
+      },
+    ],
     generatedAt: new Date("2026-12-16T09:30:00.000Z"),
   });
   return { investigation, model };
@@ -175,7 +180,7 @@ describe("Rapor modeli ve çıktılar", () => {
     const { model } = await buildModel();
     const docx = await generateDocx(model);
     const text = docxText(docx);
-    expect(text).toContain("Operatör üst yazısı");
+    expect(text).toContain("Operatör üst yazıları");
     expect(text).toContain("Üst yazı sayısı");
     expect(text).toContain("05551110001 numaralı hat ilgili aboneye aittir.");
     expect(text).toContain("teknik bir parmak izidir");
@@ -209,7 +214,7 @@ describe("Rapor modeli ve çıktılar", () => {
 
   it("XLSX dökümü dosya bazlı sayfalar ve sade sütunlarla üretilir", async () => {
     const { investigation, model } = await buildModel();
-    const xlsx = generateXlsx(investigation, model);
+    const xlsx = await generateXlsx(investigation, model);
     const { utils, read } = await import("@e965/xlsx");
     const workbook = read(xlsx, { type: "array" });
 
@@ -220,9 +225,8 @@ describe("Rapor modeli ve çıktılar", () => {
     const sheetName = workbook.SheetNames.find((name) => name.includes("1 - turkcell-sentetik.pdf"))!;
     const rows = utils.sheet_to_json<(string | number)[]>(workbook.Sheets[sheetName]!, { header: 1 });
     expect(rows[0]?.[0]).toBe("Dosya");
-    expect(rows[6]).toEqual([
+    expect(rows[7]).toEqual([
       "Kayıt ref.",
-      "İncelenen hat",
       "Tarih ve saat",
       "Kayıt türü",
       "Ham TİP",
@@ -234,16 +238,16 @@ describe("Rapor modeli ve çıktılar", () => {
       "Tekrar grubu",
       "Açıklama",
     ]);
-    const data = rows.slice(7);
+    const data = rows.slice(8);
     expect(data).toHaveLength(9);
     expect(data[0]?.[0]).toBe("R-000001");
-    expect(String(data[0]?.[6])).toBe("05551110001");
+    expect(String(data[0]?.[5])).toBe("05551110001");
     expect(workbook.Sheets[sheetName]!["!autofilter"]).toBeDefined();
   });
 
   it("XLSX tüm kayıtları taşır ve kayıt referansları tekildir", async () => {
     const { investigation, model } = await buildModel();
-    const xlsx = generateXlsx(investigation, model);
+    const xlsx = await generateXlsx(investigation, model);
     const { utils, read } = await import("@e965/xlsx");
     const workbook = read(xlsx, { type: "array" });
     const refs: string[] = [];

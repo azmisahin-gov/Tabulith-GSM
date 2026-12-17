@@ -47,6 +47,7 @@ export default function App(): ReactNode {
   const [scope, setScope] = useState<ScopeAssessment>("belirsiz");
   const [scopeJustification, setScopeJustification] = useState("");
   const [review, setReview] = useState<ExpertReview>(EMPTY_EXPERT_REVIEW);
+  const [letters, setLetters] = useState<Record<string, { number: string; date: string; text: string }>>({});
   const [mandate, setMandate] = useState<{ fileName: string; notes: string[]; text: string } | null>(null);
   const [mandateBusy, setMandateBusy] = useState(false);
   const mandateInputRef = useRef<HTMLInputElement>(null);
@@ -75,9 +76,18 @@ export default function App(): ReactNode {
       scopeJustification,
       linesConfirmed: allLinesConfirmed,
       review,
+      operatorLetters: investigation.files.map((file) => {
+        const letter = letters[file.fileId];
+        return {
+          fileId: file.fileId,
+          number: letter?.number.trim() === "" ? null : (letter?.number ?? null),
+          date: letter?.date.trim() === "" ? null : (letter?.date ?? null),
+          text: letter?.text.trim() === "" ? null : (letter?.text ?? null),
+        };
+      }),
       generatedAt: new Date(),
     });
-  }, [investigation, info, scope, scopeJustification, allLinesConfirmed, review]);
+  }, [investigation, info, scope, scopeJustification, allLinesConfirmed, review, letters]);
 
   const handleMandateFile = async (file: File): Promise<void> => {
     setMandateBusy(true);
@@ -128,6 +138,7 @@ export default function App(): ReactNode {
     setScope("belirsiz");
     setScopeJustification("");
     setReview(EMPTY_EXPERT_REVIEW);
+    setLetters({});
     setMandate(null);
   };
 
@@ -410,6 +421,19 @@ export default function App(): ReactNode {
                     scopeJustification={scopeJustification}
                     onScopeJustificationChange={setScopeJustification}
                     missing={finality.missingFields}
+                    files={entries.flatMap((entry) => (entry.result === null ? [] : [entry.result.file]))}
+                    letters={letters}
+                    onLetterChange={(fileId, field, value) =>
+                      setLetters((current) => ({
+                        ...current,
+                        [fileId]: {
+                          number: current[fileId]?.number ?? "",
+                          date: current[fileId]?.date ?? "",
+                          text: current[fileId]?.text ?? "",
+                          [field]: value,
+                        },
+                      }))
+                    }
                   />
                 </div>
                 <div className="card__body">
