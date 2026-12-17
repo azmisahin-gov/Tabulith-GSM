@@ -154,6 +154,9 @@ Tek tıkla **ZIP** indirilir; içinde iki dosya vardır:
 | `Bilirkisi_Raporu.docx` | Rapor: kapak, içindekiler, 10 bölüm, imza alanı. Kayıt tabloları raporun içinde yer almaz. |
 | `Ek_GSM_Kayitlari.xlsx` | Ayrıntılı kayıt dökümü: her kaynak dosya için ayrı sayfa, kayıt referansı, ham TİP/yön kodu, kaynak konumu ve açıklama. |
 
+XLSX sayfaları A4 dikey, tek sayfa genişliğine sığacak biçimde hazırlanır; özet sayfası
+rapor formunda başlık, künye, sayım, belge, hat ve veri kalitesi bölümlerini içerir.
+
 İki düğme vardır: **Raporu indir** ve **Anonim nüshayı indir**. İkisi de aynı raporu DOCX ve XLSX
 dosyalarıyla birlikte indirir; anonim nüshada künye bilgileri ve iletişim numaraları gizlenir.
 

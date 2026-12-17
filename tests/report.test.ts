@@ -5,7 +5,7 @@ import { generateXlsx } from "../src/report/xlsx";
 import { buildSmallDataset } from "./fixtures/dataset";
 import { parseDataset } from "./helpers/parse";
 import { docxFooterText, docxHeaderText, docxText } from "./helpers/docx";
-import { readZipText } from "./helpers/zip";
+import { readZipEntries, readZipText } from "./helpers/zip";
 import type { ExpertReview, OfficialInfo, ScopeAssessment } from "../src/domain/types";
 
 const COMPLETE_INFO: OfficialInfo = {
@@ -217,6 +217,21 @@ describe("Rapor modeli ve çıktılar", () => {
     expect(tableText).not.toContain("Rumara");
   });
 
+  it("XLSX sayfaları A4 dikey ve tek sayfa genişliğinde hazırlanır", async () => {
+    const { investigation, model } = await buildModel();
+    const xlsx = await generateXlsx(investigation, model);
+    const sheets = readZipEntries(xlsx).filter((entry) =>
+      /^xl\/worksheets\/sheet\d+\.xml$/.test(entry.name),
+    );
+    expect(sheets.length).toBeGreaterThan(0);
+    for (const sheet of sheets) {
+      const xml = new TextDecoder().decode(sheet.bytes);
+      expect(xml).toContain('orientation="portrait"');
+      expect(xml).not.toContain('orientation="landscape"');
+      expect(xml).toContain('fitToWidth="1"');
+    }
+  });
+
   it("XLSX dökümü dosya bazlı sayfalar ve sade sütunlarla üretilir", async () => {
     const { investigation, model } = await buildModel();
     const xlsx = await generateXlsx(investigation, model);
@@ -232,16 +247,16 @@ describe("Rapor modeli ve çıktılar", () => {
     expect(rows[0]?.[0]).toBe("Dosya");
     expect(rows[7]).toEqual([
       "Kayıt ref.",
-      "Tarih ve saat",
-      "Kayıt türü",
+      "Tarih/saat",
+      "Tür",
       "Ham TİP",
       "Yön",
       "Arayan",
       "Aranan",
-      "Süre (sn)",
-      "Belgedeki yeri",
-      "Tekrar grubu",
-      "Açıklama",
+      "Süre",
+      "Kaynak yeri",
+      "Tekrar",
+      "Not",
     ]);
     const data = rows.slice(8);
     expect(data).toHaveLength(9);
