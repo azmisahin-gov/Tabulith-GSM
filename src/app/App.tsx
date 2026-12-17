@@ -25,17 +25,8 @@ import { RecordTable } from "../components/RecordTable";
 import { ReportPreview } from "../components/ReportPreview";
 import { Notice, Section, Stat } from "../components/Section";
 import { UpdateBanner } from "../components/UpdateBanner";
+import { WorkflowPanel } from "../components/WorkflowPanel";
 import { BrandMark } from "../components/icons";
-
-const NAV = [
-  { href: "#dosyalar", label: "Dosyalar" },
-  { href: "#ozet", label: "Özet" },
-  { href: "#kalite", label: "Veri kalitesi" },
-  { href: "#kayitlar", label: "Kayıtlar" },
-  { href: "#bilgiler", label: "Resmî bilgiler" },
-  { href: "#kontrol", label: "Son kontrol" },
-  { href: "#rapor", label: "Rapor" },
-];
 
 export default function App(): ReactNode {
   const pwa = usePwaUpdate();
@@ -172,6 +163,9 @@ export default function App(): ReactNode {
 
   return (
     <>
+      <a className="skip-link" href="#dosyalar">
+        İçeriğe geç
+      </a>
       <header className="app-header">
         <div className="app-header__inner">
           <div className="brand">
@@ -183,43 +177,70 @@ export default function App(): ReactNode {
               <div className="brand__sub">GSM kayıtları teknik inceleme ve raporlama</div>
             </div>
           </div>
-          <nav className="app-nav" aria-label="Bölümler">
-            {NAV.map((item) => (
-              <a key={item.href} href={item.href}>
-                {item.label}
-              </a>
-            ))}
-          </nav>
-          <span className={`status-dot${pwa.isOffline ? " status-dot--offline" : ""}`}>
-            {pwa.isOffline ? "Çevrimdışı" : "Yerel işlem"}
-          </span>
+          <div className="header-actions">
+            <span className={`badge ${finality.canBeFinal ? "badge--ok" : "badge--warn"}`}>
+              {finality.canBeFinal ? "Rapor hazır" : "Taslak"}
+            </span>
+            <span className={`status-dot${pwa.isOffline ? " status-dot--offline" : ""}`}>
+              {pwa.isOffline ? "Çevrimdışı" : "Yerel işlem"}
+            </span>
+          </div>
         </div>
       </header>
 
       <main className="page">
         <div className="hero">
-          <h1 className="hero__title">GSM Kayıtlarını İncele ve Rapor Oluştur</h1>
-          <p className="hero__subtitle">
-            Turkcell PDF ve Vodafone XLSX dökümlerini cihazınızda okuyup sınıflandırır; kaynak
-            sayfası ve satırı korunarak bilirkişi raporu taslağı, ayrıntılı ek dökümü ve
-            düzenlenebilir belge üretir.
-          </p>
-          <div className="hero__meta">
-            <span className="badge badge--neutral">Tabulith SDK {SDK_RELEASE}</span>
-            <span className="badge badge--neutral">Tarayıcıda yerel işlem</span>
-            <span className="badge badge--neutral">Sunucuya yükleme yok</span>
-            <a className="badge badge--neutral" href={SDK_RELEASE_URL} target="_blank" rel="noreferrer noopener">
-              SDK sürüm kaydı
-            </a>
+          <div className="hero__content">
+            <span className="hero__eyebrow">Bilirkişi çalışma alanı</span>
+            <h1 className="hero__title">GSM kayıtlarını incele, raporu güvenle hazırla</h1>
+            <p className="hero__subtitle">
+              Turkcell PDF ve Vodafone XLSX dökümlerini cihazınızda okuyup sınıflandırır; kaynak
+              sayfası ve satırı korunarak bilirkişi raporu ve ayrıntılı kayıt dökümü üretir.
+            </p>
+            <div className="hero__meta">
+              <span className="badge badge--neutral">Tabulith SDK {SDK_RELEASE}</span>
+              <span className="badge badge--neutral">Tarayıcıda yerel işlem</span>
+              <span className="badge badge--neutral">Sunucuya yükleme yok</span>
+              <a className="badge badge--neutral" href={SDK_RELEASE_URL} target="_blank" rel="noreferrer noopener">
+                SDK sürüm kaydı
+              </a>
+            </div>
+          </div>
+          <div className="hero__panel" aria-label="Çalışma alanı özellikleri">
+            <div>
+              <strong>Yerel</strong>
+              <span>Dosyalar cihazda kalır</span>
+            </div>
+            <div>
+              <strong>DOCX + XLSX</strong>
+              <span>Rapor ve kayıt dökümü</span>
+            </div>
+            <div>
+              <strong>R-000001</strong>
+              <span>İzlenebilir kayıt referansı</span>
+            </div>
           </div>
         </div>
 
-        <Section
-          id="dosyalar"
-          number={1}
-          title="Dosyaları yükleyin"
-          description="Birden fazla dosya aynı incelemede birlikte işlenir."
-        >
+        <div className="workspace">
+          <aside className="workspace__aside">
+            <WorkflowPanel
+              entries={entries}
+              investigation={investigation}
+              finality={finality}
+              allLinesConfirmed={allLinesConfirmed}
+              scope={scope}
+              scopeJustification={scopeJustification}
+            />
+          </aside>
+
+          <div className="workspace__main">
+            <Section
+              id="dosyalar"
+              number={1}
+              title="Dosyaları yükleyin"
+              description="Birden fazla dosya aynı incelemede birlikte işlenir."
+            >
           <div className="card">
             <div className="card__body">
               <DropZone onFiles={addFiles} isParsing={isParsing} />
@@ -567,7 +588,9 @@ export default function App(): ReactNode {
               </div>
             </div>
           </div>
-        </Section>
+            </Section>
+          </div>
+        </div>
       </main>
 
       <footer className="app-footer">

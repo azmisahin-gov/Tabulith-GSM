@@ -62,8 +62,22 @@ export function RecordTable(props: { investigation: Investigation }): ReactNode 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const current = Math.min(page, pageCount - 1);
   const rows = filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
+  const hasFilter =
+    lineKey !== "all" ||
+    type !== "all" ||
+    direction !== "all" ||
+    status !== "all" ||
+    query.trim() !== "";
 
   const reset = (): void => setPage(0);
+  const clearFilters = (): void => {
+    setLineKey("all");
+    setType("all");
+    setDirection("all");
+    setStatus("all");
+    setQuery("");
+    reset();
+  };
 
   return (
     <div>
@@ -151,6 +165,14 @@ export function RecordTable(props: { investigation: Investigation }): ReactNode 
             reset();
           }}
         />
+        <button
+          type="button"
+          className="button button--ghost button--small"
+          onClick={clearFilters}
+          disabled={!hasFilter}
+        >
+          Filtreleri temizle
+        </button>
       </div>
 
       <p className="small muted" aria-live="polite">

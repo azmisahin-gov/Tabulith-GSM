@@ -1,4 +1,5 @@
 import { useRef, useState, type DragEvent, type ReactNode } from "react";
+import { DocumentIcon } from "./icons";
 
 export function DropZone(props: {
   onFiles(files: File[]): void;
@@ -29,6 +30,9 @@ export function DropZone(props: {
         if (event.target === event.currentTarget && props.disabled !== true) inputRef.current?.click();
       }}
     >
+      <span className="dropzone__icon" aria-hidden="true">
+        <DocumentIcon />
+      </span>
       <div className="dropzone__title">İnceleme dosyalarını buraya bırakın</div>
       <p className="dropzone__hint">
         Dosyalar cihazınızdan çıkmaz; okuma ve rapor üretimi tarayıcınızda yapılır.
