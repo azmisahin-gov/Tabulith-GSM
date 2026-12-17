@@ -27,10 +27,11 @@ npm run sdk:verify # vendor/*.tgz özetlerini doğrular
   değerler korunur, tahmin yapılmaz.
 - Rapor içeriği `src/report/model.ts` içinde tek modelde üretilir; PDF, DOCX ve HTML
   önizlemesi bu modeli tüketir. Metni iki yerde ayrı yazmayın.
-- Ağır işler `src/workers/*.worker.ts` içinde yürür. Ana thread'de dosya ayrıştırma veya PDF
+- Ağır işler `src/workers/*.worker.ts` içinde yürür. Ana thread'de dosya ayrıştırma veya rapor
   üretimi yapılmaz.
-- Ağ isteği eklemeyin. Tek izinli `fetch`, aynı origin'deki yazı tipi varlığını okuyan
-  `report.worker.ts` içindedir; `tests/security.test.ts` bunu denetler.
+- Ağ isteği eklemeyin. Uygulama kodunda `fetch` yoktur; `tests/security.test.ts` bunu denetler.
+- Rapor çıktısı DOCX + XLSX'tir (tek ZIP). PDF üretimi kaldırılmıştır; kayıt tabloları raporun
+  içinde değil, ayrı XLSX dökümündedir.
 
 ## Gizlilik kuralları (testle korunur)
 
@@ -52,7 +53,7 @@ Gerçek operatör kaydı, gerçek numara veya kişisel veri **commit edilmez**. 
 - Nihai etiket yalnız şu koşullarda verilir: resmî alanlar tam, her dosyanın hattı bilirkişi
   tarafından doğrulanmış, kapsam gerekçesiyle yeterli, beş maddelik bilirkişi son kontrolü
   tamam, muhasebe tutarlı, kaynak konumları tam. Otomatik onay yoktur.
-- Kapsam tereddüdü varsa `SCOPE_WARNING` (Yönetmelik m. 51 ve m. 56/1) hem arayüzde hem
+- Kapsam tereddüdü varsa `SCOPE_WARNING` (Yönetmelik m. 51 ve m. 55/1) hem arayüzde hem
   raporda görünür.
 - Kapakta uygulama markası, sürüm veya "üretilmiştir" ifadesi bulunmaz. Yardımcı yazılım ve
   SDK sürümü yalnız yöntem bölümünde belirtilir; "bilirkişi kontrol etmiştir" ifadesi yalnız

@@ -296,9 +296,12 @@ export async function parseGsmFile(input: ParseFileInput): Promise<ParseFileResu
 
   // Tekrar/benzerlik grupları ayrı bir olayla gelir; kayıtlar silinmeden
   // yalnız grup kimliğiyle işaretlenir.
+  // Grup kimlikleri dosya içinde üretilir; dosyalar arasında çakışmaması için
+  // dosya kimliğiyle birlikte saklanır.
   const similarityByRecord = new Map<string, string>();
   for (const group of similarityGroups) {
-    for (const recordId of group.kayit_idleri) similarityByRecord.set(recordId, group.grup_id);
+    const groupId = `${input.fileId}:${group.grup_id}`;
+    for (const recordId of group.kayit_idleri) similarityByRecord.set(recordId, groupId);
   }
 
   const records = exported.map((record) => {

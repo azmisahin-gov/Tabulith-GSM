@@ -18,7 +18,7 @@ describe("Hedef hat tespiti", () => {
       "turkcell",
     );
     expect(detection.confidence).toBe("yuksek");
-    expect(detection.key).toBe("905551110001");
+    expect(detection.key).toBe("5551110001");
     expect(detection.coverage).toBe(1);
     expect(detection.basis).toContain("ARAYAN");
   });
@@ -27,13 +27,13 @@ describe("Hedef hat tespiti", () => {
     const detection = detectTargetLine(
       [
         { raw: "05551110001", e164: "+905551110001" },
-        { raw: "05552220002", e164: "+90552220002" },
-        { raw: "05552220002", e164: "+90552220002" },
-        { raw: "05552220002", e164: "+90552220002" },
+        { raw: "05552220002", e164: "+905552220002" },
+        { raw: "05552220002", e164: "+905552220002" },
+        { raw: "05552220002", e164: "+905552220002" },
       ],
       "vodafone",
     );
-    expect(detection.key).toBe("90552220002");
+    expect(detection.key).toBe("5552220002");
     expect(detection.confidence).not.toBe("yuksek");
     expect(detection.candidates.length).toBeGreaterThan(1);
   });
@@ -128,6 +128,7 @@ describe("Rapor nihailik kuralları", () => {
     expertRegistryNumber: "12345",
     reportDate: "16.12.2026",
     mandateText: "GSM kayıtlarının incelenmesi.",
+    operatorLetter: null,
   };
 
   it("eksik alan varken nihai işaretlenemez", () => {
@@ -300,7 +301,7 @@ describe("Yardımcı doğrulamalar", () => {
       callerRaw: "05551110001",
       calleeRaw: "05552220002",
       callerE164: "+905551110001",
-      calleeE164: "+90552220002",
+      calleeE164: "+905552220002",
       durationRaw: "37",
       durationSeconds: 37,
       pageNumber: 1,

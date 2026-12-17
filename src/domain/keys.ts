@@ -1,14 +1,19 @@
 /**
  * Numara karşılaştırma anahtarı.
  *
- * Ham değer hiçbir zaman değiştirilmez; yalnız iki numaranın aynı hat olup
- * olmadığını anlamak için rakamlardan oluşan bir anahtar üretilir.
+ * Ham değer hiçbir zaman değiştirilmez. Yalnız iki numaranın aynı abone hattını
+ * gösterip göstermediğini anlamak için numara planına göre sadeleştirilmiş bir
+ * anahtar üretilir: ülke kodu (90) ve baştaki sıfır kaldırılır. Böylece
+ * "0532…", "532…" ve "+90532…" aynı hattı gösterir.
  */
 export function lineKeyOf(raw: string | null, e164: string | null): string | null {
-  if (e164 !== null && e164 !== "") return e164.replace(/\D/g, "");
-  if (raw === null) return null;
-  const digits = raw.replace(/\D/g, "");
-  return digits === "" ? null : digits;
+  const source = e164 !== null && e164 !== "" ? e164 : raw;
+  if (source === null) return null;
+  let digits = source.replace(/\D/g, "");
+  if (digits === "") return null;
+  if (digits.length > 11 && digits.startsWith("90")) digits = digits.slice(2);
+  if (digits.length >= 11 && digits.startsWith("0")) digits = digits.slice(1);
+  return digits;
 }
 
 /** Görüntüleme için numarayı kaynaktaki biçimiyle korur; boşsa tire döner. */

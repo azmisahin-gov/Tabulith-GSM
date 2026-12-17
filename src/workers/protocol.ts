@@ -62,7 +62,7 @@ export type ParseWorkerResponse =
   | ParseFileErrorResponse
   | MandateExtractResponse;
 
-export type ReportFormat = "pdf" | "docx" | "xlsx" | "zip";
+export type ReportFormat = "docx" | "xlsx" | "zip";
 
 export interface ReportRequest {
   type: "generate";
@@ -70,7 +70,6 @@ export interface ReportRequest {
   format: ReportFormat;
   model: ReportModel;
   investigation: Investigation;
-  fontUrls: { regular: string; bold: string };
   /** Anonim değerlendirme nüshası üretilsin mi. */
   anonymize?: boolean;
 }
@@ -98,14 +97,12 @@ export interface ReportErrorResponse {
 export type ReportWorkerResponse = ReportProgressResponse | ReportResultResponse | ReportErrorResponse;
 
 export const REPORT_FILE_NAMES: Record<ReportFormat, string> = {
-  pdf: "Bilirkisi_Raporu.pdf",
   docx: "Bilirkisi_Raporu.docx",
   xlsx: "Ek_GSM_Kayitlari.xlsx",
   zip: "Bilirkisi_Raporu.zip",
 };
 
 export const REPORT_MIME_TYPES: Record<ReportFormat, string> = {
-  pdf: "application/pdf",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   zip: "application/zip",

@@ -1,67 +1,72 @@
+import { turkcellTrPdfProfile } from "@tabulith/profile-turkcell-tr";
+import { vodafoneTrXlsxProfile } from "@tabulith/profile-vodafone-tr";
+import type { OperatorProfile } from "@tabulith/parser-core";
 import {
   DIRECTION_LABELS,
   OPERATOR_LABELS,
   RECORD_TYPE_LABELS,
-  TIMEZONE_SOURCE_LABELS,
   formatBytes,
-  formatDateTimeOrRaw,
   formatLocalDateTime,
   formatMonth,
   formatNumber,
   warningMessage,
 } from "../domain/labels";
-import { isBlockingWarning } from "@tabulith/record-schema";
 import { displayNumber } from "../domain/keys";
 import { durationStats, monthlyBuckets } from "../domain/stats";
 import { evaluateFinality, type Finality } from "../domain/official";
 import type {
-  GsmRecord,
+  ExpertReview,
   Investigation,
   LineSummary,
   OfficialInfo,
   ScopeAssessment,
-  ExpertReview,
 } from "../domain/types";
-import { MISSING_MARK, valueOrMissing, type AnnexGroup, type Block, type ReportModel, type ReportSection, type ReportTable, type TableColumn, type TocEntry } from "./types";
+import {
+  valueOrMissing,
+  type Block,
+  type ReportModel,
+  type ReportSection,
+  type ReportTable,
+  type TableColumn,
+  type TocEntry,
+} from "./types";
 
 export const REPORT_TITLE = "BİLİRKİŞİ RAPORU";
 export const REPORT_SUBTITLE = "GSM HABERLEŞME KAYITLARININ TEKNİK İNCELENMESİ";
 export const REPORT_FULL_TITLE = `${REPORT_TITLE} — ${REPORT_SUBTITLE}`;
 
-/** Bilirkişilik Yönetmeliği m. 51, m. 56/1 ve 2025 rehber ilkeleri kapsamında kapsam uyarısı. */
+/** Bilirkişilik Yönetmeliği m. 51 ve 55/1 kapsamında kapsam uyarısı. */
 export const SCOPE_WARNING =
   "Görevlendirme metninde incelemenin kapsamı ve cevaplanması gereken özel teknik sorular " +
-  "ayrıntılı olarak belirtilmemiştir. Bilirkişilik Yönetmeliği'nin 51. maddesi ve 56. maddesinin " +
-  "birinci fıkrası ile Adalet Bakanlığının 2025 tarihli rehber ilkeleri çerçevesinde, görev sınırları " +
-  "hakkında tereddüt bulunması hâlinde görevlendiren merciden yazılı açıklama istenmesi " +
-  "değerlendirilmelidir.";
+  "ayrıntılı olarak belirtilmemiştir. Bilirkişilik Yönetmeliği'nin 51. maddesi ile Adalet Bakanlığının " +
+  "Bilirkişilerin Uyacağı Rehber İlkeler ve Bilirkişi Raporlarında Bulunması Gereken Standartlar " +
+  "çerçevesinde, görev sınırları hakkında tereddüt bulunması hâlinde görevlendiren merciden yazılı " +
+  "açıklama istenmesi değerlendirilmelidir.";
 
 export const LEGAL_BASIS_NOTE =
-  "Rapor, Bilirkişilik Yönetmeliği'nin 51. maddesi (görevlendirmenin kapsamı ve bilirkişiye " +
-  "yöneltilen sorular) ve 56. maddesinin birinci fıkrası (raporda bulunması gereken unsurlar) ile " +
-  "Adalet Bakanlığı Bilirkişilerin Uyacağı Rehber İlkeler ve Bilirkişi Raporlarında Bulunması " +
-  "Gereken Standartlar esas alınarak düzenlenmiştir. Rapor, resmî bir şablon doldurularak değil, " +
-  "anılan unsurlar gözetilerek hazırlanmıştır.";
+  "Bu rapor; 6754 sayılı Bilirkişilik Kanunu'nun 3. maddesindeki temel ilkeler, Bilirkişilik " +
+  "Yönetmeliği'nin 51. maddesinde düzenlenen görevlendirmenin kapsamı ve sınırları ile 55. maddesinin " +
+  "birinci fıkrasında düzenlenen bilirkişi raporunun içeriğine ilişkin hükümler ve Adalet Bakanlığınca " +
+  "yayımlanan Bilirkişilerin Uyacağı Rehber İlkeler ve Bilirkişi Raporlarında Bulunması Gereken " +
+  "Standartlar gözetilerek hazırlanmıştır.";
 
 export const NO_INTERPRETATION_NOTE =
-  "Bu raporda kişiler arasındaki sosyal ilişki, suç, suçluluk, kimlik, hat sahipliği, konum veya " +
-  "davranış hakkında değerlendirme yapılmamıştır. Yalnızca belgelerde bulunan kayıtların teknik " +
-  "envanteri ve dökümü sunulmuştur.";
+  "Bu raporda kişiler arasındaki ilişki, suç, suçluluk, kimlik veya konum değerlendirmesi " +
+  "yapılmamıştır. Yalnızca belgelerde yer alan kayıtların teknik envanteri ve dökümü sunulmuştur.";
 
 /** Kayıtların neyi gösterip neyi göstermediğine ilişkin sınır açıklaması. */
 export const EVIDENCE_LIMITS = [
   "Sesli arama kaydı, bir arama kaydının oluştuğunu gösterir; görüşmenin kurulduğunu, tarafların konuştuğunu veya görüşmenin içeriğini göstermez.",
   "SMS kaydı, mesaj kaydının oluştuğunu gösterir; mesajın teslim edildiğini veya okunduğunu göstermez.",
-  "Arayan ve aranan numaralar, hat sahipliği veya kimlik bilgisi değildir. Numaralar yalnız kaynakta yazdığı biçimiyle gösterilmiştir.",
-  "Bir kayıt, cihazın kim tarafından kullanıldığını veya kaydın bir kişiye ait olduğunu tek başına göstermez.",
-  "Belgede konum, baz istasyonu veya veri oturumu bilgisi bulunmuyorsa rapora eklenmez; bu sürümde doğrulanmış veri oturumu eşlemesi yoktur.",
-  "Sınıflandırılamayan TİP kodlarının türü ve yönü tahmin edilmez; bu kayıtlar bilinmiyor olarak incelemeye ayrılır.",
+  "Arayan ve aranan numaralar, belgede yazdığı biçimiyle gösterilmiştir. Bu rapor, numaraların hangi kişiye ait olduğunu ayrıca araştırmamış; operatörün üst yazısındaki abonelik bildirimini esas almıştır.",
+  "Bir kayıt, cihazın kim tarafından kullanıldığını tek başına göstermez.",
+  "Belgede konum, baz istasyonu veya veri oturumu bilgisi bulunmuyorsa rapora eklenmemiştir.",
+  "Karşılığı belirlenemeyen TİP kodlarının türü ve yönü tahmin edilmemiş; bu kayıtlar belirlenemedi olarak bırakılmıştır.",
 ];
 
 export interface ReportOptions {
   info: OfficialInfo;
   scope: ScopeAssessment;
-  /** Kapsam "yeterli" bulunduysa bilirkişinin kısa gerekçesi. */
   scopeJustification: string | null;
   linesConfirmed: boolean;
   review: ExpertReview;
@@ -101,30 +106,12 @@ function pct(value: number, total: number): string {
   return `%${((value / total) * 100).toFixed(1).replace(".", ",")}`;
 }
 
-function formatSecondsShort(seconds: number | null, raw: string | null): string {
-  if (seconds === null) return raw !== null && raw !== "" ? `${raw} (çözümlenemedi)` : "—";
-  return `${formatNumber(seconds)} sn`;
-}
-
 function period(first: string | null, last: string | null): string {
   const start = formatLocalDateTime(first);
   const end = formatLocalDateTime(last);
   if (start === null && end === null) return "Tarih okunamadı";
   if (start !== null && end !== null) return start === end ? start : `${start} — ${end}`;
   return start ?? end ?? "Tarih okunamadı";
-}
-
-function sourceLocation(record: GsmRecord): string {
-  if (record.pageNumber !== null) {
-    const line = record.pageLineNumber === null ? "" : `/${record.pageLineNumber}`;
-    return `PDF s.${record.pageNumber}${line}`;
-  }
-  if (record.rowNumber !== null) {
-    const sheet =
-      record.sheetName ?? (record.sheetIndex === null ? "" : `Sayfa ${record.sheetIndex + 1}`);
-    return `${sheet} / ${record.rowNumber}`;
-  }
-  return "Kaynak konumu yok";
 }
 
 function table(
@@ -144,11 +131,7 @@ function table(
   };
 }
 
-function twoColumn(
-  context: BuildContext,
-  caption: string,
-  rows: [string, string][],
-): ReportTable {
+function twoColumn(context: BuildContext, caption: string, rows: [string, string][]): ReportTable {
   return table(
     context,
     caption,
@@ -160,7 +143,13 @@ function twoColumn(
   );
 }
 
-function chart(context: BuildContext, title: string, items: { label: string; value: number }[], unit: string, note?: string): Block {
+function chart(
+  context: BuildContext,
+  title: string,
+  items: { label: string; value: number }[],
+  unit: string,
+  note?: string,
+): Block {
   context.chartNo += 1;
   return {
     kind: "chart",
@@ -174,24 +163,14 @@ function chart(context: BuildContext, title: string, items: { label: string; val
   };
 }
 
-function fileNameOf(investigation: Investigation, fileId: string): string {
-  return investigation.files.find((file) => file.fileId === fileId)?.fileName ?? fileId;
-}
-
 function operatorLabel(operators: readonly string[]): string {
   return operators
     .map((operator) => OPERATOR_LABELS[operator as keyof typeof OPERATOR_LABELS] ?? operator)
     .join(", ");
 }
 
-function refList(records: readonly GsmRecord[], limit = 10): string {
-  const refs = records.slice(0, limit).map((record) => record.ref);
-  const rest = records.length - refs.length;
-  return rest > 0 ? `${refs.join(", ")} … (+${formatNumber(rest)} kayıt)` : refs.join(", ");
-}
-
 function buildCover(context: BuildContext): ReportModel["cover"] {
-  const { options, investigation } = context;
+  const { options } = context;
   const { info } = options;
   const fields = [
     { label: "Görevlendiren merci", value: info.issuingAuthority },
@@ -212,19 +191,13 @@ function buildCover(context: BuildContext): ReportModel["cover"] {
 
   const notices: string[] = [];
   if (!context.finality.canBeFinal) {
-    notices.push(
-      "Bu belge, bilirkişi son kontrolü tamamlanmadığı için teknik inceleme taslağıdır; nihai rapor olarak sunulamaz.",
-    );
-    for (const blocker of context.finality.blockers) notices.push(blocker);
-  }
-  if (investigation.totals.recordCount === 0) {
-    notices.push("Okunan kayıt bulunmamaktadır.");
+    notices.push("Rapor henüz nihai değil; eksik bilgiler tamamlanmalıdır.");
   }
   return { fields, notices };
 }
 
 function sectionMandate(context: BuildContext): ReportSection {
-  const { options, finality } = context;
+  const { options } = context;
   const { info } = options;
   const blocks: Block[] = [
     {
@@ -242,19 +215,19 @@ function sectionMandate(context: BuildContext): ReportSection {
     {
       kind: "paragraph",
       text:
-        "Bu inceleme, yüklenen belgelerde bulunan GSM kayıtlarının envanteri ve teknik dökümü ile " +
-        "sınırlıdır. Kayıtlar sayılmış, kaynak profilinin kod sözlüğüne göre sınıflandırılmış, tarih " +
-        "aralıkları belirlenmiş ve her kaydın kaynak konumu (dosya, PDF sayfası, Excel çalışma sayfası " +
-        "ve satırı) korunmuştur. Belgede bulunmayan bilgi üretilmemiştir.",
+        "Bu incelemede, dosyalarda yer alan GSM kayıtları teknik yönden ele alınmıştır. İnceleme; " +
+        "kayıtların sayılması, türlerine ve yönlerine göre sınıflandırılması, tarih aralığının " +
+        "belirlenmesi ve her kaydın belgedeki yerinin (dosya, sayfa, satır) gösterilmesiyle sınırlıdır. " +
+        "Belgede yer almayan bilgi eklenmemiş, kayıtların içeriği yorumlanmamıştır.",
     },
     {
       kind: "list",
       ordered: true,
       items: [
-        "Mahkemenin yazmadığı bir soru oluşturulmamış, görevlendirme metni genişletilmemiştir.",
-        "Belgelerde bulunan kayıtlar okunmuş; atlanan ve reddedilen satırlar Bölüm 8'de sayılmıştır.",
-        "Kayıt türü ve yön bilgisi yalnız kullanılan operatör profilinin kod sözlüğüne göre atanmıştır.",
-        "Kişiler arasındaki ilişki, suç, kimlik, hat sahipliği veya konum değerlendirmesi yapılmamıştır.",
+        "Görevlendirme metninde yer almayan bir soru oluşturulmamış, inceleme konusu genişletilmemiştir.",
+        "İnceleme yalnızca dosyalarda yer alan kayıtlarla sınırlı tutulmuştur.",
+        "Kayıt türü ve yönü, operatörün dökümde kullandığı TİP kodlarına göre belirlenmiştir.",
+        "Kişiler arasındaki ilişki, suç, kimlik veya konum değerlendirmesi yapılmamıştır.",
       ],
     },
   ];
@@ -271,21 +244,7 @@ function sectionMandate(context: BuildContext): ReportSection {
     blocks.push({ kind: "note", title: "Görev kapsamı hakkında uyarı", text: SCOPE_WARNING, tone: "warning" });
   }
 
-  blocks.push({
-    kind: "paragraph",
-    text: LEGAL_BASIS_NOTE,
-  });
-
-  if (!finality.canBeFinal) {
-    blocks.push({
-      kind: "note",
-      title: "Raporun durumu",
-      text:
-        "Bu belge teknik inceleme taslağıdır ve nihai rapor değildir. " +
-        finality.blockers.join(" "),
-      tone: "warning",
-    });
-  }
+  blocks.push({ kind: "paragraph", text: LEGAL_BASIS_NOTE });
 
   return { id: "gorevlendirme", title: "1. Görevlendirme ve incelemenin konusu", blocks };
 }
@@ -307,22 +266,22 @@ function sectionPlainSummary(context: BuildContext): ReportSection {
 
   const issues: string[] = [];
   if (totals.unknownTypeCount > 0) {
-    issues.push(`${formatNumber(totals.unknownTypeCount)} kaydın TİP kodu profil sözlüğünde tanımlı değildir; türü ve yönü tahmin edilmemiştir.`);
+    issues.push(`${formatNumber(totals.unknownTypeCount)} kaydın TİP kodu, operatörün dökümünde tanımlı kodlar arasında yer almamaktadır; bu kayıtların türü belirlenememiştir.`);
   }
   if (totals.unknownDirectionCount > 0) {
-    issues.push(`${formatNumber(totals.unknownDirectionCount)} kaydın yönü kaynak profilinde tanımlı değildir; "bilinmiyor" olarak bırakılmıştır.`);
+    issues.push(`${formatNumber(totals.unknownDirectionCount)} kaydın yönü, kullanılan kod karşılıklarına göre belirlenememiştir.`);
   }
   if (totals.reviewCount > 0) {
-    issues.push(`${formatNumber(totals.reviewCount)} kayıt veri kalitesi nedeniyle inceleme durumundadır.`);
+    issues.push(`${formatNumber(totals.reviewCount)} kayıt, eksik veya okunamayan alanlar nedeniyle ayrıca incelenmesi gereken kayıtlar arasındadır.`);
   }
   if (totals.duplicateGroupCount > 0) {
-    issues.push(`${formatNumber(totals.duplicateGroupCount)} tekrar/benzerlik grubu bulunmuştur; kayıtlar silinmemiş, yalnız işaretlenmiştir.`);
+    issues.push(`${formatNumber(totals.duplicateGroupCount)} kayıt grubunda aynı bilgileri taşıyan satırlar bulunmuştur; bu kayıtlar silinmemiş, ayrı satır olarak bırakılmıştır.`);
   }
   if (totals.crossFileMatchCount > 0) {
-    issues.push(`${formatNumber(totals.crossFileMatchCount)} kayıt grubu birden fazla dosyada aynı bilgilerle görülmektedir.`);
+    issues.push(`${formatNumber(totals.crossFileMatchCount)} kayıt grubu birden fazla dosyada aynı bilgilerle yer almaktadır.`);
   }
   if (issues.length === 0) {
-    issues.push("İnceleme sırasında kayıt kaybına veya sınıflandırma belirsizliğine işaret eden bir bulgu oluşmamıştır.");
+    issues.push("Kayıtların okunmasında belirgin bir eksiklik veya belirsizlik görülmemiştir.");
   }
 
   return {
@@ -332,10 +291,10 @@ function sectionPlainSummary(context: BuildContext): ReportSection {
       {
         kind: "paragraph",
         text:
-          `Bu raporda, ${formatNumber(totals.fileCount)} kaynak dosyada bulunan ` +
-          `${formatNumber(totals.recordCount)} GSM kaydı teknik olarak incelenmiştir. İnceleme; kayıtların ` +
-          "sayılması, sınıflandırılması, tarih aralığının belirlenmesi ve kaynak konumlarının gösterilmesiyle " +
-          "sınırlıdır. Kayıtların tamamı eklerde kaynak bilgisiyle birlikte yer alır.",
+          `Bu raporda, ${formatNumber(totals.fileCount)} kaynak dosyada yer alan ` +
+          `${formatNumber(totals.recordCount)} GSM kaydı teknik yönden incelenmiştir. İnceleme; kayıtların ` +
+          "sayılması, sınıflandırılması, tarih aralığının belirlenmesi ve belgedeki yerlerinin gösterilmesiyle " +
+          "sınırlıdır. Kayıtların tamamı, raporla birlikte sunulan ayrıntılı döküm dosyasında yer alır.",
       },
       {
         kind: "table",
@@ -358,23 +317,16 @@ function sectionPlainSummary(context: BuildContext): ReportSection {
       },
       {
         kind: "paragraph",
-        text:
-          "Tablodaki tür sütunlarının toplamı hat bazındaki kayıt sayısına eşittir. Yön dağılımı " +
-          "Bölüm 6'da, ayrıntılı kayıt dökümleri Eklerde gösterilmiştir.",
-        strong: false,
+        text: "Tablodaki tür sütunlarının toplamı, hat bazındaki kayıt sayısına eşittir.",
       },
-      {
-        kind: "paragraph",
-        text: "İncelemenin öne çıkan veri kalitesi bulguları:",
-        strong: true,
-      },
+      { kind: "paragraph", text: "İncelemede öne çıkan hususlar:", strong: true },
       { kind: "list", items: issues },
       {
         kind: "note",
         title: "Sınırlama",
         text:
-          "Bu özet yalnız teknik sayımları içerir; kişiler, ilişkiler veya olaylar hakkında değerlendirme " +
-          "içermez. Ayrıntılı sayımlar ve kaynak muhasebesi Bölüm 5 ve Bölüm 8'dedir.",
+          "Bu özet yalnızca teknik sayımları içerir; kişiler, ilişkiler veya olaylar hakkında değerlendirme " +
+          "içermez.",
         tone: "info",
       },
     ],
@@ -382,7 +334,7 @@ function sectionPlainSummary(context: BuildContext): ReportSection {
 }
 
 function sectionDocuments(context: BuildContext): ReportSection {
-  const { investigation } = context;
+  const { investigation, options } = context;
   const rows = investigation.files.map((file) => [
     file.fileName,
     file.operatorLabel,
@@ -395,167 +347,165 @@ function sectionDocuments(context: BuildContext): ReportSection {
     formatNumber(file.recordCount),
   ]);
 
-  return {
-    id: "belgeler",
-    title: "3. İncelenen belgeler",
-    blocks: [
-      {
-        kind: "paragraph",
-        text:
-          "İncelemeye konu belgeler aşağıda ayrı ayrı gösterilmiştir. Her belge kendi operatör " +
-          "profiliyle okunmuş ve kayıtları ayrı tutulmuştur.",
-      },
-      {
-        kind: "table",
-        table: table(
-          context,
-          "İncelenen belgeler",
-          [
-            { header: "Dosya adı", width: 25 },
-            { header: "Operatör", width: 12 },
-            { header: "Biçim", width: 7, align: "center" },
-            { header: "Boyut", width: 10, align: "right" },
-            { header: "Kapsam", width: 13 },
-            { header: "İncelenen hat", width: 17 },
-            { header: "Okunan kayıt", width: 11, align: "right" },
-          ],
-          rows,
-        ),
-      },
-      {
-        kind: "table",
-        table: table(
-          context,
-          "Dosya özetleri (SHA-256)",
-          [
-            { header: "Dosya adı", width: 40 },
-            { header: "SHA-256", width: 60 },
-          ],
-          investigation.files.map((file) => [file.fileName, file.sha256]),
-          { fontSize: 7.4 },
-        ),
-      },
-      {
-        kind: "paragraph",
-        text:
-          "SHA-256 değeri yalnızca işlenen dosya içeriğini tanımlayan teknik bir özettir. Tek başına " +
-          "operatör kaynağını, belgenin düzenlenmemiş olduğunu veya belgenin hukuki doğruluğunu kanıtlamaz. " +
-          "Aynı özet, aynı bayt dizisinin işlendiğini gösterir.",
-      },
-    ],
-  };
+  const blocks: Block[] = [
+    {
+      kind: "paragraph",
+      text:
+        "İncelemeye konu belgeler aşağıda ayrı ayrı gösterilmiştir. Her belgedeki kayıtlar kendi " +
+        "dosyasına bağlı olarak değerlendirilmiş, dosyalar birbirine karıştırılmamıştır.",
+    },
+    {
+      kind: "table",
+      table: table(
+        context,
+        "İncelenen belgeler",
+        [
+          { header: "Dosya adı", width: 25 },
+          { header: "Operatör", width: 12 },
+          { header: "Biçim", width: 7, align: "center" },
+          { header: "Boyut", width: 10, align: "right" },
+          { header: "Kapsam", width: 13 },
+          { header: "İncelenen hat", width: 17 },
+          { header: "İncelenen kayıt", width: 11, align: "right" },
+        ],
+        rows,
+      ),
+    },
+  ];
+
+  if (options.info.operatorLetter !== null && options.info.operatorLetter.trim() !== "") {
+    blocks.push({
+      kind: "note",
+      title: "Operatör üst yazısı",
+      text: options.info.operatorLetter,
+      tone: "info",
+    });
+  }
+
+  blocks.push(
+    {
+      kind: "table",
+      table: table(
+        context,
+        "Dosyaların teknik kimliği (SHA-256)",
+        [
+          { header: "Dosya adı", width: 40 },
+          { header: "SHA-256", width: 60 },
+        ],
+        investigation.files.map((file) => [file.fileName, file.sha256]),
+        { fontSize: 7.4 },
+      ),
+    },
+    {
+      kind: "paragraph",
+      text:
+        "Tablodaki değer, incelenen dosyanın içeriğine özgü teknik bir parmak izidir. Dosyanın içeriği " +
+        "sonradan değişirse bu değer de değişir. Raporu denetleyen kişi, elindeki dosyanın incelenen dosya " +
+        "olup olmadığını bu değerle karşılaştırabilir. Değerin aynı olması, belgenin gerçekliğini veya " +
+        "içeriğinin doğruluğunu tek başına göstermez.",
+    },
+  );
+
+  return { id: "belgeler", title: "3. İncelenen belgeler", blocks };
+}
+
+function profileFor(fileProfileId: string): OperatorProfile | null {
+  if (fileProfileId === turkcellTrPdfProfile.id) return turkcellTrPdfProfile;
+  if (fileProfileId === vodafoneTrXlsxProfile.id) return vodafoneTrXlsxProfile;
+  return null;
+}
+
+const RECORD_TYPE_TR: Record<string, string> = {
+  voice: "Sesli arama",
+  sms: "SMS",
+  mms: "MMS",
+  data: "Veri",
+  other: "Diğer",
+  unknown: "Bilinmiyor",
+};
+
+const DIRECTION_TR: Record<string, string> = {
+  incoming: "Gelen",
+  outgoing: "Giden",
+  redirected: "Yönlendirilen",
+  unknown: "Belirlenemez",
+  not_applicable: "Uygulanamaz",
+};
+
+function codeTableRows(investigation: Investigation): string[][] {
+  const profiles = new Map<string, OperatorProfile>();
+  for (const file of investigation.files) {
+    const profile = profileFor(file.profileId);
+    if (profile !== null) profiles.set(profile.id, profile);
+  }
+  const rows: string[][] = [];
+  for (const profile of profiles.values()) {
+    for (const entry of profile.dictionary.entries) {
+      rows.push([
+        profile.organizationLabel.split(" ")[0] ?? profile.id,
+        entry.rawCode,
+        entry.description,
+        RECORD_TYPE_TR[entry.recordType ?? "unknown"] ?? "Bilinmiyor",
+        entry.direction === undefined ? "Belirlenemez" : (DIRECTION_TR[entry.direction] ?? "Belirlenemez"),
+      ]);
+    }
+  }
+  rows.sort((left, right) => {
+    if (left[0] !== right[0]) return left[0]!.localeCompare(right[0]!, "tr");
+    return Number(left[1]) - Number(right[1]);
+  });
+  return rows;
 }
 
 function sectionMethod(context: BuildContext): ReportSection {
-  const { investigation, finality } = context;
-  const uniqueProfiles = investigation.files.filter(
-    (file, index, files) => files.findIndex((entry) => entry.profileId === file.profileId) === index,
-  );
-  const uniqueOperators = investigation.files.filter(
-    (file, index, files) => files.findIndex((entry) => entry.operator === file.operator) === index,
-  );
+  const { investigation } = context;
   const ocrFiles = investigation.files.filter((file) => file.units.some((unit) => unit.ocrUsed));
-
-  const profileRows = uniqueProfiles.map((file) => [
-    file.operatorLabel,
-    file.profileId,
-    file.profileVersion,
-    file.dictionaryId,
-    file.dictionaryVersion,
-  ]);
-
-  const mappingRows = uniqueOperators.map((file) => [
-    file.operatorLabel,
-    file.format === "pdf"
-      ? "TİP, ARAYAN, ARANAN, YÖNLENDİRME, TARİH/SAAT, SÜRE"
-      : "Tip, Arayan, Aranan, Tarih-zaman, Süre",
-    "Ham TİP kodu → kayıt türü ve yön; ARAYAN/ARANAN → taraf alanları; TARİH/SAAT → başlangıç zamanı; SÜRE → saniye",
-  ]);
-
-  const toolParagraph = finality.canBeFinal
-    ? `Kayıtların okunması, sınıflandırılması ve kayıt dökümlerinin hazırlanması aşamasında Tabulith SDK ${investigation.sdkRelease} sürümüne dayanan yardımcı yazılım kullanılmıştır. Elde edilen kayıtlar, sınıflandırmalar ve kaynak konumları bilirkişi tarafından incelenerek kontrol edilmiştir.`
-    : `Kayıtların okunması, sınıflandırılması ve kayıt dökümlerinin hazırlanması aşamasında Tabulith SDK ${investigation.sdkRelease} sürümüne dayanan yardımcı yazılım kullanılmıştır. Bu taslakta yer alan kayıtlar ve sınıflandırmalar henüz bilirkişi tarafından kontrol edilmemiştir.`;
 
   return {
     id: "yontem",
     title: "4. İnceleme yöntemi ve teknik dayanaklar",
     blocks: [
-      { kind: "paragraph", text: toolParagraph },
       {
-        kind: "table",
-        table: table(
-          context,
-          "Kullanılan operatör profilleri ve kod sözlüğü sürümleri",
-          [
-            { header: "Operatör", width: 20 },
-            { header: "Profil kimliği", width: 28 },
-            { header: "Profil sürümü", width: 16, align: "center" },
-            { header: "Sözlük kimliği", width: 20 },
-            { header: "Sözlük sürümü", width: 16, align: "center" },
-          ],
-          profileRows,
-        ),
-      },
-      {
-        kind: "table",
-        table: table(
-          context,
-          "Saat dilimi bilgisinin kaynağı",
-          [
-            { header: "Dosya", width: 27 },
-            { header: "Saat dilimi", width: 17 },
-            { header: "Kaynak", width: 15 },
-            { header: "Açıklama", width: 41 },
-          ],
-          investigation.files.map((file) => [
-            file.fileName,
-            file.timezone ?? "—",
-            TIMEZONE_SOURCE_LABELS[file.timezoneSource],
-            file.timezoneNote,
-          ]),
-          { fontSize: 7.6 },
-        ),
+        kind: "paragraph",
+        text:
+          "Belgeler, bilirkişinin internet bağlantısı bulunmayan çalışma ortamında incelenmiştir. Belge " +
+          "içerikleri ve kayıtlar üçüncü bir ortama aktarılmamıştır.",
       },
       {
         kind: "list",
         ordered: true,
         items: [
-          "Dosyalar bilirkişinin cihazında, tarayıcı belleğinde okunmuştur; dosyalar bir sunucuya gönderilmemiştir.",
-          "PDF dosyalarının metin katmanı okunmuş; kelime koordinatları ve satır gruplaması kullanılarak satırlar sütunlara ayrılmıştır.",
-          "XLSX dosyaları salt okunur biçimde açılmış, hücre formülleri çalıştırılmamıştır.",
+          "Her belgedeki tablo satırları, sütun başlıklarına göre ayrıştırılmış ve her satır ayrı kayıt olarak düzenlenmiştir.",
+          "Her kaydın belgedeki yeri (dosya adı, PDF sayfası ve satır sırası veya elektronik tablodaki çalışma sayfası ve satır numarası) kayıtla birlikte tutulmuştur.",
+          "Elektronik tablo dosyalarında hücrelerde yazılı değerler esas alınmış; formüller hesaplanmamıştır.",
           ocrFiles.length === 0
-            ? "İncelenen belgelerde OCR (optik karakter tanıma) kullanılmamıştır."
-            : `OCR yalnız metin katmanı yetersiz olan ${ocrFiles.length} dosyada kullanılmıştır; OCR ile üretilen kayıtlar ayrıca inceleme durumuna ayrılmıştır.`,
-          "Kayıt türü ve yön, yalnız profil sözlüğünde tanımlı TİP kodlarına göre atanmıştır. Sözlükte bulunmayan kodlar tahmin edilmemiş, tür ve yön 'bilinmiyor' olarak bırakılmıştır.",
-          "Tarih ve saat, profilde tanımlı biçim ve saat dilimine göre yorumlanmış; ham değer korunmuştur.",
-          "Süre, profilde tanımlı biçime göre saniyeye çevrilmiş; ham değer korunmuştur.",
-          "Her kaydın kaynak konumu (dosya, PDF sayfası ve satır sırası, XLSX çalışma sayfası ve satır numarası) korunmuştur.",
-          "Okunamayan satırlar, tanınmayan kodlar ve yönü belirlenemeyen kayıtlar silinmemiş; ayrı sayılmış ve Bölüm 8'de gösterilmiştir.",
+            ? "Belgeler metin hâlinde olduğundan ayrıca karakter tanıma (OCR) işlemi uygulanmamıştır."
+            : `Metin katmanı yetersiz olan ${ocrFiles.length} belgede karakter tanıma (OCR) kullanılmış; bu belgelerden çıkan kayıtlar ayrıca incelenmiştir.`,
+          "Kayıt türü ve yönü, operatörün dökümde kullandığı TİP kodlarına göre, aşağıdaki tabloda gösterilen karşılıklarla belirlenmiştir. Tabloda karşılığı bulunmayan kodlar tahmin edilmemiş, 'belirlenemedi' olarak bırakılmıştır.",
+          "Tarih ve saat, belgede yazıldığı biçimiyle alınmıştır. Turkcell dökümünde saat dilimi Europe/Istanbul olarak belirtilmiştir. Vodafone dökümünde saat dilimi satırı bulunmadığından, dökümün Türkiye'de düzenlenmiş olması nedeniyle tarih ve saatler Türkiye saati (UTC+03:00) kabul edilmiştir.",
+          "Süreler, belgede yazılı değere göre saniye olarak alınmıştır.",
+          "Telefon numaraları belgede yazdığı biçimiyle gösterilmiştir; numaraların başına ülke kodu eklenmemiş, başındaki sıfırlar kaldırılmamıştır.",
         ],
       },
       {
         kind: "table",
         table: table(
           context,
-          "Kaynak alanlarının ortak kayıt alanlarına eşlenmesi",
+          "Dökümde kullanılan TİP kodları ve karşılıkları",
           [
-            { header: "Operatör", width: 16 },
-            { header: "Kaynak sütunları", width: 38 },
-            { header: "Ortak kayıt alanlarına dönüşüm", width: 46 },
+            { header: "Operatör", width: 12 },
+            { header: "TİP kodu", width: 9, align: "center" },
+            { header: "Dökümdeki açıklama", width: 38 },
+            { header: "Kayıt türü", width: 20 },
+            { header: "Yön", width: 21 },
           ],
-          mappingRows,
+          codeTableRows(investigation),
+          { fontSize: 7.2 },
         ),
       },
       {
-        kind: "paragraph",
-        text:
-          "Telefon numaraları ham biçimiyle korunmuştur. Numaranın başındaki sıfırlar kaldırılmamış, " +
-          "kaynakta bulunmayan ülke kodu eklenmemiş ve numara yeniden yazılmamıştır. E.164 karşılığı yalnız " +
-          "numara planına göre doğrulanabildiğinde üretilmiştir.",
-      },
-      {
         kind: "note",
-        title: "Kayıtların kanıt değeri hakkında sınırlama",
+        title: "Kayıtların gösterdiği ve göstermediği hususlar",
         text: EVIDENCE_LIMITS.join(" "),
         tone: "info",
       },
@@ -595,24 +545,25 @@ function sectionOverview(context: BuildContext): ReportSection {
   const { totals } = investigation;
   const rows: [string, string][] = [
     ["Toplam dosya sayısı", formatNumber(totals.fileCount)],
-    ["Toplam okunan kayıt sayısı", formatNumber(totals.recordCount)],
-    ["Kabul edilen kayıt sayısı", formatNumber(totals.acceptedCount)],
-    ["İncelemeye ayrılan kayıt sayısı", formatNumber(totals.reviewCount)],
+    ["Toplam incelenen kayıt", formatNumber(totals.recordCount)],
     ["İncelenen GSM hattı sayısı", formatNumber(totals.lineCount)],
-    ["Toplam sesli arama kaydı", formatNumber(totals.voiceCount)],
-    ["Toplam SMS kaydı", formatNumber(totals.smsCount)],
+    ["Sesli arama kaydı", formatNumber(totals.voiceCount)],
+    ["SMS kaydı", formatNumber(totals.smsCount)],
   ];
-  if (totals.mmsCount > 0) rows.push(["Toplam MMS kaydı", formatNumber(totals.mmsCount)]);
-  if (totals.otherCount > 0) rows.push(["Diğer tanımlı kayıt türleri", formatNumber(totals.otherCount)]);
+  if (totals.mmsCount > 0) rows.push(["MMS kaydı", formatNumber(totals.mmsCount)]);
+  if (totals.otherCount > 0) rows.push(["Diğer kayıt türleri", formatNumber(totals.otherCount)]);
   rows.push(
     ["İlk kayıt tarihi", formatLocalDateTime(totals.firstRecordAt) ?? "Tarih okunamadı"],
     ["Son kayıt tarihi", formatLocalDateTime(totals.lastRecordAt) ?? "Tarih okunamadı"],
-    ["Gelen kayıt sayısı", formatNumber(totals.incomingCount)],
-    ["Giden kayıt sayısı", formatNumber(totals.outgoingCount)],
-    ["Yönlendirilen kayıt sayısı", formatNumber(totals.redirectedCount)],
-    ["Yönü belirlenemeyen kayıt sayısı", formatNumber(totals.unknownDirectionCount)],
-    ["Veri kalitesi uyarılarının toplamı", formatNumber(totals.warningCount)],
   );
+  if (totals.incomingCount > 0) rows.push(["Gelen kayıt", formatNumber(totals.incomingCount)]);
+  if (totals.outgoingCount > 0) rows.push(["Giden kayıt", formatNumber(totals.outgoingCount)]);
+  if (totals.redirectedCount > 0) {
+    rows.push(["Yönlendirilen kayıt", formatNumber(totals.redirectedCount)]);
+  }
+  if (totals.unknownDirectionCount > 0) {
+    rows.push(["Yönü belirlenemeyen kayıt", formatNumber(totals.unknownDirectionCount)]);
+  }
   for (const [operator, entry] of Object.entries(totals.perOperator)) {
     rows.push([
       `${OPERATOR_LABELS[operator as keyof typeof OPERATOR_LABELS] ?? operator} — dosya / kayıt`,
@@ -623,7 +574,7 @@ function sectionOverview(context: BuildContext): ReportSection {
   const blocks: Block[] = [
     {
       kind: "paragraph",
-      text: "Bütün kaynak dosyaların bir arada özeti aşağıdadır. Değerler yalnız okunan kayıtlardan hesaplanmıştır.",
+      text: "Bütün kaynak dosyaların bir arada özeti aşağıdadır. Değerler yalnızca incelenen kayıtlardan hesaplanmıştır.",
     },
     { kind: "table", table: twoColumn(context, "Genel inceleme özeti", rows) },
   ];
@@ -646,10 +597,10 @@ function sectionOverview(context: BuildContext): ReportSection {
       blocks.push(
         chart(
           context,
-          "Kaynakta yön bilgisi bulunan kayıtların dağılımı",
+          "Yönü belirlenen kayıtların dağılımı",
           directionItems,
           "kayıt",
-          "Yalnız kaynakta yön bilgisi bulunan kayıtlar gösterilmiştir.",
+          "Yalnızca yönü belirlenebilen kayıtlar gösterilmiştir.",
         ),
       );
     }
@@ -718,13 +669,15 @@ function sectionLines(context: BuildContext): ReportSection {
     {
       kind: "paragraph",
       text:
-        "Her incelenen GSM hattı ayrı bir alt bölümde gösterilmiştir. Hatlar birbirine karıştırılmamış; " +
-        "kayıtlar yalnız kendi kaynak dosyalarına bağlı olarak sunulmuştur.",
+        "Her incelenen GSM hattı ayrı bir alt bölümde gösterilmiştir. Kayıtlar yalnızca kendi kaynak " +
+        "dosyasına bağlı olarak sunulmuş, hatlar birbirine karıştırılmamıştır.",
     },
   ];
 
   investigation.lines.forEach((line, index) => {
-    const files = line.fileIds.map((fileId) => fileNameOf(investigation, fileId));
+    const files = line.fileIds.map(
+      (fileId) => investigation.files.find((file) => file.fileId === fileId)?.fileName ?? fileId,
+    );
     const duration = durationStats(
       investigation.records.filter(
         (record) => record.lineKey === line.key && record.recordType === "sesli",
@@ -739,25 +692,20 @@ function sectionLines(context: BuildContext): ReportSection {
         ["İncelenen GSM hattı", displayNumber(line.display, line.e164)],
         ["İncelenen dönem", period(line.firstRecordAt, line.lastRecordAt)],
         ["Toplam kayıt", formatNumber(line.recordCount)],
-        ["Kabul edilen kayıt", formatNumber(line.acceptedCount)],
-        ["İncelemeye ayrılan kayıt", formatNumber(line.reviewCount)],
         ["Sesli arama kaydı", formatNumber(line.typeCounts["sesli"] ?? 0)],
         ["SMS kaydı", formatNumber(line.smsCount)],
         ["MMS kaydı", formatNumber(line.mmsCount)],
-        ["Diğer tanımlı kayıt türleri", formatNumber(line.otherCount)],
-        ["Tanımlanamayan türde kayıt", formatNumber(line.unknownTypeCount)],
+        ["Diğer kayıt türleri", formatNumber(line.otherCount)],
+        ["Türü belirlenemeyen kayıt", formatNumber(line.unknownTypeCount)],
         [
           "Arama süreleri",
           duration === null
-            ? "Kaynakta süre bilgisi bulunamadı"
+            ? "Belgede süre bilgisi bulunamadı"
             : `Toplam ${formatNumber(duration.totalSeconds)} sn; ortalama ${formatNumber(Math.round(duration.averageSeconds))} sn; en kısa ${formatNumber(duration.minSeconds)} sn; en uzun ${formatNumber(duration.maxSeconds)} sn (${formatNumber(duration.count)} sesli kayıt)`,
         ],
-        ["Yönü belirlenemeyen kayıt", formatNumber(line.unknownDirectionCount)],
         [
-          "Hattın doğrulanması",
-          line.confirmed
-            ? "Bilirkişi tarafından doğrulandı"
-            : "Bilirkişi tarafından henüz doğrulanmadı",
+          "Hattın belgedeki karşılığı",
+          "Kayıtların arayan alanı, incelenen hat numarasıyla eşleşmektedir.",
         ],
       ]),
     });
@@ -772,9 +720,9 @@ function sectionLines(context: BuildContext): ReportSection {
     if (line.reviewCount > 0) {
       blocks.push({
         kind: "note",
-        title: "İnceleme uyarısı",
-        text: `Bu hatta ${formatNumber(line.reviewCount)} kayıt inceleme durumundadır; nedenleri Bölüm 8'de ve ek dökümde gösterilmiştir.`,
-        tone: "warning",
+        title: "İnceleme notu",
+        text: `Bu hatta ${formatNumber(line.reviewCount)} kayıt, eksik veya okunamayan alanlar nedeniyle ayrıca incelenmesi gereken kayıtlar arasındadır.`,
+        tone: "info",
       });
     }
   });
@@ -783,8 +731,8 @@ function sectionLines(context: BuildContext): ReportSection {
     kind: "note",
     title: "Sınırlama",
     text:
-      "Karşı numaralar hat sahipliği, kimlik bilgisi veya kişi bilgisi olarak yorumlanmamıştır. " +
-      "Numaralar yalnız kaynakta yazdığı biçimiyle gösterilmiştir.",
+      "Numaralar yalnızca belgede yazdığı biçimiyle gösterilmiştir. Bu rapor, numaraların hangi kişiye " +
+      "ait olduğunu ayrıca araştırmamış; operatörün üst yazısındaki abonelik bildirimini esas almıştır.",
     tone: "info",
   });
 
@@ -796,48 +744,51 @@ function sectionFindings(context: BuildContext): ReportSection {
   const { totals } = investigation;
   const voice = investigation.records.filter((record) => record.recordType === "sesli");
   const duration = durationStats(voice);
-  const unknownCodes = new Set(
-    investigation.records
-      .filter((record) => record.warnings.includes("TYPE_CODE_UNKNOWN"))
-      .map((record) => record.rawTypeCode ?? "—"),
-  );
+  const unknownCodes = [
+    ...new Set(
+      investigation.records
+        .filter((record) => record.warnings.includes("TYPE_CODE_UNKNOWN"))
+        .map((record) => record.rawTypeCode ?? "—"),
+    ),
+  ];
 
   const items: string[] = [];
   items.push(
-    `İncelenen ${formatNumber(totals.fileCount)} dosyada toplam ${formatNumber(totals.recordCount)} GSM kaydı okunmuştur.`,
+    `İncelenen ${formatNumber(totals.fileCount)} dosyada toplam ${formatNumber(totals.recordCount)} GSM kaydı yer almaktadır.`,
   );
   for (const file of investigation.files) {
     items.push(
-      `${file.fileName} dosyasında ${file.operatorLabel} profiliyle ${formatNumber(file.recordCount)} kayıt okunmuştur (${period(file.firstRecordAt, file.lastRecordAt)}).`,
+      `${file.fileName} dosyasında ${formatNumber(file.recordCount)} kayıt incelenmiştir (${period(file.firstRecordAt, file.lastRecordAt)}).`,
     );
   }
   items.push(
-    `Kayıtların ${formatNumber(totals.voiceCount)} tanesi sesli arama, ${formatNumber(totals.smsCount)} tanesi SMS${totals.mmsCount > 0 ? `, ${formatNumber(totals.mmsCount)} tanesi MMS` : ""}${totals.otherCount > 0 ? `, ${formatNumber(totals.otherCount)} tanesi diğer tanımlı tür` : ""} olarak sınıflandırılmıştır.`,
+    `Kayıtların ${formatNumber(totals.voiceCount)} tanesi sesli arama, ${formatNumber(totals.smsCount)} tanesi SMS${totals.mmsCount > 0 ? `, ${formatNumber(totals.mmsCount)} tanesi MMS` : ""}${totals.otherCount > 0 ? `, ${formatNumber(totals.otherCount)} tanesi diğer kayıt türü` : ""} olarak sınıflandırılmıştır.`,
   );
-  items.push(
-    `Kaynakta yön bilgisi bulunan kayıtlardan ${formatNumber(totals.outgoingCount)} tanesi giden, ${formatNumber(totals.incomingCount)} tanesi gelen, ${formatNumber(totals.redirectedCount)} tanesi yönlendirilen olarak tanımlanmıştır.`,
-  );
+  if (totals.outgoingCount > 0 || totals.incomingCount > 0 || totals.redirectedCount > 0) {
+    const parts: string[] = [];
+    if (totals.outgoingCount > 0) parts.push(`${formatNumber(totals.outgoingCount)} tanesi giden`);
+    if (totals.incomingCount > 0) parts.push(`${formatNumber(totals.incomingCount)} tanesi gelen`);
+    if (totals.redirectedCount > 0) parts.push(`${formatNumber(totals.redirectedCount)} tanesi yönlendirilen`);
+    items.push(`Yönü belirlenebilen kayıtların ${parts.join(", ")} olarak tanımlanmıştır.`);
+  }
   if (totals.unknownDirectionCount > 0) {
     items.push(
-      `${formatNumber(totals.unknownDirectionCount)} kaydın yönü kullanılan profil sözlüğünde tanımlı olmadığı için "bilinmiyor" olarak bırakılmıştır.`,
+      `${formatNumber(totals.unknownDirectionCount)} kaydın yönü, kullanılan kod karşılıklarına göre belirlenememiştir.`,
     );
   }
   if (duration !== null) {
     items.push(
-      `Sesli aramalarda toplam süre ${formatNumber(duration.totalSeconds)} saniyedir; ortalama süre ${formatNumber(Math.round(duration.averageSeconds))} saniye, en uzun süre ${formatNumber(duration.maxSeconds)} saniyedir.`,
+      `Sesli arama kayıtlarının toplam süresi ${formatNumber(duration.totalSeconds)} saniyedir; ortalama süre ${formatNumber(Math.round(duration.averageSeconds))} saniye, en uzun süre ${formatNumber(duration.maxSeconds)} saniyedir. Bu toplamda tekrar eden kayıtlar düşülmemiştir.`,
     );
   }
-  if (unknownCodes.size > 0) {
+  if (unknownCodes.length > 0) {
     items.push(
-      `Sözlükte tanımlı olmayan ${unknownCodes.size} farklı TİP kodu (${[...unknownCodes].join(", ")}) görülmüş; bu kayıtların türü ve yönü tahmin edilmemiştir.`,
+      `Dökümde tanımlı kodlar arasında yer almayan ${unknownCodes.length} farklı TİP kodu (${unknownCodes.join(", ")}) görülmüştür; bu kayıtların türü ve yönü belirlenememiştir.`,
     );
-  }
-  if (totals.reviewCount > 0) {
-    items.push(`Toplam ${formatNumber(totals.reviewCount)} kayıt veri kalitesi nedeniyle inceleme durumundadır.`);
   }
   if (totals.callerMismatchCount > 0) {
     items.push(
-      `${formatNumber(totals.callerMismatchCount)} kayıtta arayan alanı, dosya için belirlenen incelenen hattan farklıdır; bu kayıtlar silinmemiş, olduğu gibi gösterilmiştir.`,
+      `${formatNumber(totals.callerMismatchCount)} kayıtta arayan alanı, incelenen hat numarasıyla eşleşmemektedir; bu kayıtlar olduğu gibi bırakılmıştır.`,
     );
   }
 
@@ -849,7 +800,7 @@ function sectionFindings(context: BuildContext): ReportSection {
         kind: "paragraph",
         text:
           "Aşağıdaki tespitler yalnızca incelenen belgelerden doğrulanabilen teknik olgulara dayanır. " +
-          "Kayıt sayıları ve sınıflandırmalar, eklerdeki dökümlerle aynı veriden üretilmiştir.",
+          "Sayımlar, ayrıntılı dökümdeki kayıtlarla aynı veriden üretilmiştir.",
       },
       { kind: "list", items },
       {
@@ -865,227 +816,73 @@ function sectionFindings(context: BuildContext): ReportSection {
 function sectionQuality(context: BuildContext): ReportSection {
   const { investigation } = context;
   const records = investigation.records;
-  const unknownType = records.filter((record) => record.warnings.includes("TYPE_CODE_UNKNOWN"));
-  const unknownDirection = records.filter((record) => record.direction === "bilinmiyor");
-  const missingDate = records.filter((record) => record.localStart === null);
-  const missingDuration = records.filter((record) => record.durationSeconds === null);
+  const unknownType = records.filter((record) => record.warnings.includes("TYPE_CODE_UNKNOWN")).length;
+  const unknownDirection = records.filter((record) => record.direction === "bilinmiyor").length;
+  const missingDate = records.filter((record) => record.localStart === null).length;
+  const missingDuration = records.filter((record) => record.durationSeconds === null).length;
   const missingLocation = records.filter(
     (record) => record.pageNumber === null && record.rowNumber === null,
-  );
-  const sameFileDuplicates = records.filter((record) => record.similarityGroupId !== null);
-  const crossFile = records.filter((record) => record.crossFileGroupId !== null);
-  const unitSkipped = (file: (typeof investigation.files)[number]): number =>
-    file.units.reduce(
-      (sum, unit) => sum + unit.skippedReasons.reduce((total, reason) => total + reason.count, 0),
-      0,
-    );
-  const skippedTotal = investigation.files.reduce(
-    (sum, file) => {
-      const fromUnits = unitSkipped(file);
-      return sum + (fromUnits > 0 ? fromUnits : file.manifest.ozet.atlanan_satir_sayisi);
-    },
-    0,
-  );
-  const rejectedTotal = investigation.files.reduce(
-    (sum, file) => sum + file.manifest.ozet.reddedilen_aday_sayisi,
-    0,
-  );
+  ).length;
+  const duplicateRecords = records.filter((record) => record.similarityGroupId !== null).length;
+  const crossFile = records.filter((record) => record.crossFileGroupId !== null).length;
 
-  const qualityRows: [string, string][] = [
-    ["Tanınmayan TİP kodlu kayıt", `${formatNumber(unknownType.length)}${unknownType.length > 0 ? ` (${refList(unknownType, 5)})` : ""}`],
-    ["Yön bilgisi belirlenemeyen kayıt", formatNumber(unknownDirection.length)],
-    ["Tarih veya saat bilgisi eksik kayıt", formatNumber(missingDate.length)],
-    ["Süre bilgisi olmayan kayıt", formatNumber(missingDuration.length)],
-    ["Kaynak konumu bulunmayan kayıt", formatNumber(missingLocation.length)],
-    ["Aynı dosya içinde tekrar/benzerlik grubundaki kayıt", formatNumber(sameFileDuplicates.length)],
-    ["Farklı dosyalarda olası eşleşen kayıt", formatNumber(crossFile.length)],
-    ["İşleme alınmayan satır", formatNumber(skippedTotal)],
-    ["Reddedilen aday satır", formatNumber(rejectedTotal)],
-    ["Açık hata kaydı", formatNumber(investigation.errors.length)],
+  const rows: [string, string][] = [
+    ["TİP kodu belirlenemeyen kayıt", formatNumber(unknownType)],
+    ["Yönü belirlenemeyen kayıt", formatNumber(unknownDirection)],
+    ["Tarih veya saat bilgisi eksik kayıt", formatNumber(missingDate)],
+    ["Süre bilgisi bulunmayan kayıt", formatNumber(missingDuration)],
+    ["Belgedeki yeri belirlenemeyen kayıt", formatNumber(missingLocation)],
+    ["Aynı bilgileri taşıyan kayıt (tekrar)", formatNumber(duplicateRecords)],
+    ["Birden fazla dosyada görülen kayıt", formatNumber(crossFile)],
   ];
-
-  const accountingRows = investigation.files.map((file) => [
-    file.fileName,
-    formatNumber(file.manifest.ozet.aday_kayit_sayisi),
-    formatNumber(file.manifest.ozet.kabul_edilen_kayit_sayisi),
-    formatNumber(file.manifest.ozet.inceleme_gerektiren_kayit_sayisi),
-    formatNumber(file.manifest.ozet.reddedilen_aday_sayisi),
-    formatNumber(
-      unitSkipped(file) > 0 ? unitSkipped(file) : file.manifest.ozet.atlanan_satir_sayisi,
-    ),
-    formatNumber(file.errors.length),
-  ]);
-
-  const unitRows = investigation.files.flatMap((file) =>
-    file.units.map((unit) => [
-      `${file.fileName} · ${unit.name}`,
-      formatNumber(unit.rawLineCount),
-      formatNumber(unit.candidateLineCount),
-      formatNumber(unit.acceptedCount),
-      formatNumber(unit.reviewCount),
-      formatNumber(unit.rejectedCandidateCount),
-      formatNumber(
-        unit.skippedReasons.reduce((sum, reason) => sum + reason.count, 0) || unit.skippedLineCount,
-      ),
-      unit.skippedReasons.length === 0
-        ? "—"
-        : unit.skippedReasons.map((reason) => `${reason.reasonCode} (${reason.count})`).join(", "),
-    ]),
-  );
-
-  const reconciliationRows = investigation.files.map((file) => [
-    file.fileName,
-    file.reportedCount === null ? "Kaynakta bildirilen sayı yok" : formatNumber(file.reportedCount),
-    formatNumber(file.recordCount),
-    file.reconciliation === "eslesti"
-      ? "Eşleşti"
-      : file.reconciliation === "farkli"
-        ? "Farklı"
-        : "Karşılaştırılamadı",
-  ]);
 
   const blocks: Block[] = [
     {
       kind: "paragraph",
       text:
-        "Aşağıdaki tablolar incelemenin veri kalitesi durumunu ve kaynak muhasebesini gösterir. " +
-        "Ayrıştırıcı tarafından kayıt olarak üretilen satırların tamamı eklerde yer alır; reddedilen " +
-        "ve atlanan satırlar kayıt olarak gösterilmez, bu bölümde sayı ve nedeniyle açıklanır.",
+        "Aşağıdaki tablo, kayıtların okunmasında karşılaşılan eksiklikleri ve belirsizlikleri gösterir. " +
+        "Bu kayıtlar silinmemiş veya düzeltilmemiştir; her biri ayrıntılı dökümde ayrı satır olarak yer alır.",
     },
-    { kind: "table", table: twoColumn(context, "Veri kalitesi göstergeleri", qualityRows) },
-    {
-      kind: "table",
-      table: table(
-        context,
-        "Dosya bazında kaynak muhasebesi",
-        [
-          { header: "Dosya", width: 26 },
-          { header: "Aday kayıt", width: 12, align: "right" },
-          { header: "Kabul", width: 10, align: "right" },
-          { header: "İnceleme", width: 10, align: "right" },
-          { header: "Reddedilen", width: 12, align: "right" },
-          { header: "Atlanan satır", width: 16, align: "right" },
-          { header: "Açık hata", width: 14, align: "right" },
-        ],
-        accountingRows,
-        { fontSize: 7.6 },
-      ),
-    },
-    {
-      kind: "table",
-      table: table(
-        context,
-        "Kaynak birimi (PDF sayfası / Excel çalışma sayfası) bazında muhasebe",
-        [
-          { header: "Kaynak birimi", width: 22 },
-          { header: "Ham satır", width: 9, align: "right" },
-          { header: "Aday", width: 8, align: "right" },
-          { header: "Kabul", width: 8, align: "right" },
-          { header: "İnceleme", width: 9, align: "right" },
-          { header: "Reddedilen", width: 10, align: "right" },
-          { header: "Atlanan", width: 9, align: "right" },
-          { header: "Atlama nedenleri", width: 25 },
-        ],
-        unitRows,
-        { fontSize: 6.8 },
-      ),
-    },
-    {
-      kind: "table",
-      table: table(
-        context,
-        "Bildirilen kayıt sayısı ile hesaplanan sayının karşılaştırılması",
-        [
-          { header: "Dosya", width: 34 },
-          { header: "Kaynakta bildirilen", width: 20, align: "right" },
-          { header: "Hesaplanan kayıt", width: 18, align: "right" },
-          { header: "Sonuç", width: 28 },
-        ],
-        reconciliationRows,
-        { fontSize: 7.6 },
-      ),
-    },
+    { kind: "table", table: twoColumn(context, "Veri kalitesi göstergeleri", rows) },
   ];
 
-  const noReportedCount = investigation.files.filter((file) => file.reportedCount === null);
-  if (noReportedCount.length > 0) {
+  if (duplicateRecords > 0) {
     blocks.push({
       kind: "paragraph",
-      text: `Şu dosyalarda kaynakta bildirilen toplam kayıt sayısı satırı bulunmadığı için sayım karşılaştırması yapılamamıştır: ${noReportedCount.map((file) => file.fileName).join(", ")}.`,
+      text:
+        "Aynı bilgileri taşıyan kayıtlar, belgede ayrı satırlar hâlinde yer aldığı için olduğu gibi " +
+        "bırakılmış; yalnızca işaretlenmiştir. Bu kayıtlar tek bir kayda indirilmemiştir.",
     });
   }
-
-  if (investigation.warnings.length > 0) {
+  if (missingLocation > 0) {
     blocks.push({
-      kind: "table",
-      table: table(
-        context,
-        "Ayrıştırma uyarıları ve ilgili kayıtlar",
-        [
-          { header: "Uyarı kodu", width: 18 },
-          { header: "Açıklama", width: 40 },
-          { header: "Adet", width: 7, align: "right" },
-          { header: "Kayıt referansları", width: 35 },
-        ],
-        investigation.warnings.map((warning) => [
-          warning.code,
-          warning.message !== "" ? warning.message : warningMessage(warning.code),
-          formatNumber(warning.count),
-          refList(
-            records.filter((record) => record.warnings.includes(warning.code)),
-            6,
-          ),
-        ]),
-        { fontSize: 7 },
-      ),
+      kind: "note",
+      title: "Belgedeki yeri belirlenemeyen kayıtlar",
+      text: `${formatNumber(missingLocation)} kaydın belgedeki sayfa veya satır bilgisi okunamamıştır. Bu kayıtlar ayrıntılı dökümde işaretlenmiştir.`,
+      tone: "warning",
     });
   }
-
   if (investigation.errors.length > 0) {
     blocks.push({
       kind: "table",
       table: table(
         context,
-        "Açık hatalar",
+        "Okuma sırasında karşılaşılan durumlar",
         [
-          { header: "Hata kodu", width: 18 },
-          { header: "Açıklama", width: 50 },
-          { header: "Öneri", width: 32 },
+          { header: "Konu", width: 40 },
+          { header: "Açıklama", width: 60 },
         ],
-        investigation.errors.map((error) => [error.code, error.message, error.suggestion]),
+        investigation.errors.map((error) => [error.code, warningMessage(error.code) || error.message]),
         { fontSize: 7.4 },
       ),
-    });
-  }
-
-  if (missingLocation.length > 0) {
-    blocks.push({
-      kind: "note",
-      title: "Kaynak konumu eksik kayıtlar",
-      text: `Şu kayıtlar için kaynak konumu bulunmuyor: ${refList(missingLocation, 20)}. Bu kayıtlar eklerde "Kaynak konumu yok" olarak işaretlenmiştir.`,
-      tone: "warning",
-    });
-  }
-
-  const accountingIssues = investigation.files.flatMap((file) =>
-    file.accountingIssues.map((message) => `${file.fileName}: ${message}`),
-  );
-  if (accountingIssues.length > 0) {
-    blocks.push({
-      kind: "note",
-      title: "Muhasebe tutarsızlığı",
-      text: `${accountingIssues.join(" ")} Bu nedenle rapor nihai olarak işaretlenemez.`,
-      tone: "warning",
     });
   }
 
   blocks.push({
     kind: "paragraph",
     text:
-      "Tekrar veya benzerlik taşıyan kayıtlar silinmemiş, birleştirilmemiş veya düzeltilmemiştir. Her kayıt kendi " +
-      "kaynak konumuyla korunmuş; olası eşleşmeler yalnız işaretlenmiştir. Tekrar uyarısı, grubun sonraki kaydına " +
-      "yazılır; gruptaki bütün kayıtlar ayrı satır olarak eklerde yer alır. Bu bölümdeki sayımlar, eklerde listelenen " +
-      "kayıt sayısıyla aynı veri kümesinden üretilmiştir.",
+      "Kayıtların tamamı, raporla birlikte sunulan ayrıntılı döküm dosyasında (Ek_GSM_Kayitlari.xlsx) " +
+      "kaynak bilgileriyle birlikte yer alır.",
   });
 
   return { id: "kalite", title: "8. Veri kalitesi ve inceleme sınırları", blocks };
@@ -1096,24 +893,24 @@ function sectionConclusion(context: BuildContext): ReportSection {
   const { totals } = investigation;
   const items: string[] = [];
   items.push(
-    `İncelenen ${formatNumber(totals.fileCount)} dosyada toplam ${formatNumber(totals.recordCount)} GSM kaydı bulunmaktadır; bunların ${formatNumber(totals.acceptedCount)} tanesi kabul edilmiş, ${formatNumber(totals.reviewCount)} tanesi incelemeye ayrılmıştır.`,
+    `İncelenen ${formatNumber(totals.fileCount)} dosyada toplam ${formatNumber(totals.recordCount)} GSM kaydı yer almaktadır.`,
   );
   for (const line of investigation.lines) {
     items.push(
-      `${displayNumber(line.display, line.e164)} hattına ait ${formatNumber(line.recordCount)} kayıt ${operatorLabel(line.operatorIds)} kaynağından okunmuştur; dönem ${period(line.firstRecordAt, line.lastRecordAt)}.`,
+      `${displayNumber(line.display, line.e164)} hattına ait ${formatNumber(line.recordCount)} kayıt ${operatorLabel(line.operatorIds)} kaynağından incelenmiştir; dönem ${period(line.firstRecordAt, line.lastRecordAt)}.`,
     );
   }
   items.push(
     `Kayıtlar ${formatNumber(totals.voiceCount)} sesli arama, ${formatNumber(totals.smsCount)} SMS${totals.mmsCount > 0 ? `, ${formatNumber(totals.mmsCount)} MMS` : ""} kaydından oluşmaktadır.`,
   );
-  if (totals.warningCount > 0 || totals.reviewCount > 0) {
+  if (totals.reviewCount > 0) {
     items.push(
-      `Bölüm 8'de gösterilen ${formatNumber(totals.warningCount)} uyarı ve ${formatNumber(totals.reviewCount)} inceleme durumundaki kayıt, incelemenin sınırlarını oluşturmaktadır.`,
+      `Bölüm 8'de gösterilen ${formatNumber(totals.reviewCount)} kayıt, eksik veya okunamayan alanlar nedeniyle ayrıca incelenmesi gereken kayıtlar arasındadır.`,
     );
   }
   if (options.scope !== "yeterli") {
     items.push(
-      "Görevlendirme kapsamı hakkındaki tereddüt giderilmediğinden bu rapor teknik inceleme taslağı niteliğindedir.",
+      "Görevlendirme kapsamı hakkındaki tereddüt giderilmediğinden bu rapor, kapsam açıklaması bekleyen bir teknik inceleme niteliğindedir.",
     );
   }
 
@@ -1131,90 +928,41 @@ function sectionConclusion(context: BuildContext): ReportSection {
       {
         kind: "paragraph",
         text:
-          "Bu rapor, bilirkişinin kişisel inceleme, mesleki değerlendirme ve imza sorumluluğunu ortadan " +
-          "kaldırmaz. Eklerde yer alan dökümler, incelemenin denetlenebilirliğini sağlamak için bütün " +
-          "kayıtları kaynak konumlarıyla birlikte içerir.",
+          "Bu rapor, yukarıda belirtilen belgeler ve bu belgelerde yer alan kayıtlarla sınırlıdır. " +
+          "Kayıtların tamamı, raporla birlikte sunulan ayrıntılı döküm dosyasında kaynak bilgileriyle " +
+          "birlikte yer alır.",
       },
     ],
   };
 }
 
-function buildAnnexes(context: BuildContext): AnnexGroup[] {
+function sectionAnnex(context: BuildContext): ReportSection {
   const { investigation } = context;
-  const groups: AnnexGroup[] = [];
-  const columns: TableColumn[] = [
-    { header: "Kayıt ref.", width: 8.5 },
-    { header: "İncelenen hat", width: 10 },
-    { header: "Operatör", width: 6.5 },
-    { header: "Tarih ve saat", width: 10.5 },
-    { header: "Kayıt türü", width: 8 },
-    { header: "Ham kod (TİP/Yön)", width: 5.5 },
-    { header: "Yön", width: 6.5 },
-    { header: "Arayan", width: 10 },
-    { header: "Aranan", width: 10 },
-    { header: "Süre", width: 5 },
-    { header: "Durum", width: 7 },
-    { header: "Uyarı", width: 8 },
-    { header: "Kaynak dosya", width: 9 },
-    { header: "Kaynak konumu", width: 7 },
-  ];
-
-  let annexIndex = 0;
-  for (const line of investigation.lines) {
-    const lineRecords = investigation.records.filter((record) => record.lineKey === line.key);
-    const fileIds = [...new Set(lineRecords.map((record) => record.fileId))];
-    for (const fileId of fileIds) {
-      const fileRecords = lineRecords.filter((record) => record.fileId === fileId);
-      const file = investigation.files.find((entry) => entry.fileId === fileId);
-      annexIndex += 1;
-      const label = String.fromCharCode(64 + Math.min(annexIndex, 26));
-      // Ek dökümünde yalnız kaydı incelemeye taşıyan uyarılar gösterilir; bilgi
-      // kodları yöntem ve veri kalitesi bölümünde açıklanır.
-      const blockingWarnings = (record: GsmRecord): string[] =>
-        record.warnings.filter((code) => isBlockingWarning(code));
-      const legendCodes = [...new Set(fileRecords.flatMap(blockingWarnings))].sort();
-      groups.push({
-        id: `ek-${annexIndex}`,
-        title: `Ek-1.${label} — ${displayNumber(line.display, line.e164)} hattı / ${file?.fileName ?? fileId}`,
-        intro:
-          `Bu ekte ${displayNumber(line.display, line.e164)} hattına ait, ${file?.fileName ?? fileId} dosyasından okunan ` +
-          `${formatNumber(fileRecords.length)} kayıt kaynak sırasıyla gösterilmiştir. Kayıt referansları rapor içinde ` +
-          "tektir ve Bölüm 8'deki uyarı listeleriyle eşleşir. Kayıtlar silinmemiş veya düzeltilmemiştir.",
-        columns,
-        rows: fileRecords.map((record) => [
-          record.ref,
-          displayNumber(line.display, line.e164),
-          OPERATOR_LABELS[record.operator],
-          formatDateTimeOrRaw(record.localStart, record.rawStart),
-          RECORD_TYPE_LABELS[record.recordType],
-          `${record.rawTypeCode ?? "—"} / ${record.rawDirectionCode ?? "—"}`,
-          DIRECTION_LABELS[record.direction],
-          record.callerRaw ?? record.callerE164 ?? "—",
-          record.calleeRaw ?? record.calleeE164 ?? "—",
-          formatSecondsShort(record.durationSeconds, record.durationRaw),
-          record.status === "kabul" ? "Kabul" : "İnceleme",
-          blockingWarnings(record).length === 0 ? "—" : blockingWarnings(record).join(", "),
-          file?.fileName ?? record.fileId,
-          sourceLocation(record),
-        ]),
-        legend: legendCodes.map((code) => ({ code, text: warningMessage(code) })),
-      });
-    }
-  }
-  return groups;
+  return {
+    id: "ekler",
+    title: "10. Ekler",
+    blocks: [
+      {
+        kind: "paragraph",
+        text:
+          "Ayrıntılı kayıt dökümü, bu raporla birlikte ayrı bir elektronik tablo dosyası " +
+          "(Ek_GSM_Kayitlari.xlsx) olarak sunulmuştur.",
+      },
+      {
+        kind: "list",
+        items: [
+          `Dosyada ${formatNumber(investigation.totals.recordCount)} kaydın tamamı yer alır.`,
+          "Her kayıt; kayıt referansı, tarih ve saat, kayıt türü, ham TİP kodu, yön, arayan, aranan, süre ve belgedeki yeri ile birlikte gösterilmiştir.",
+          "Kayıtlar kaynak dosyaya göre ayrı çalışma sayfalarında düzenlenmiştir.",
+          "Kayıtlar silinmemiş, birleştirilmemiş veya düzeltilmemiştir.",
+        ],
+      },
+    ],
+  };
 }
 
-function buildToc(sections: ReportSection[], annexes: AnnexGroup[]): TocEntry[] {
-  const entries: TocEntry[] = sections.map((section) => ({
-    id: section.id,
-    title: section.title,
-    level: 1,
-  }));
-  entries.push({ id: "ekler", title: "Ekler — Ayrıntılı GSM kayıt dökümleri", level: 1 });
-  for (const annex of annexes) {
-    entries.push({ id: annex.id, title: annex.title, level: 2 });
-  }
-  return entries;
+function buildToc(sections: ReportSection[]): TocEntry[] {
+  return sections.map((section) => ({ id: section.id, title: section.title, level: 1 }));
 }
 
 export function buildReportModel(investigation: Investigation, options: ReportOptions): ReportModel {
@@ -1227,13 +975,7 @@ export function buildReportModel(investigation: Investigation, options: ReportOp
     review: options.review,
     accounting,
   });
-  const context: BuildContext = {
-    investigation,
-    options,
-    finality,
-    tableNo: 0,
-    chartNo: 0,
-  };
+  const context: BuildContext = { investigation, options, finality, tableNo: 0, chartNo: 0 };
 
   const sections: ReportSection[] = [
     sectionMandate(context),
@@ -1245,12 +987,8 @@ export function buildReportModel(investigation: Investigation, options: ReportOp
     sectionFindings(context),
     sectionQuality(context),
     sectionConclusion(context),
+    sectionAnnex(context),
   ];
-  const annexes = buildAnnexes(context);
-
-  const generatedAtDisplay =
-    formatLocalDateTime(options.generatedAt.toISOString().replace("Z", "")) ??
-    options.generatedAt.toISOString();
 
   return {
     meta: {
@@ -1259,15 +997,16 @@ export function buildReportModel(investigation: Investigation, options: ReportOp
       fullTitle: REPORT_FULL_TITLE,
       statusLabel: finality.statusLabel,
       isFinal: finality.canBeFinal,
-      generatedAtDisplay,
+      generatedAtDisplay:
+        formatLocalDateTime(options.generatedAt.toISOString().replace("Z", "")) ??
+        options.generatedAt.toISOString(),
       authorityLabel: valueOrMissing(options.info.issuingAuthority),
       caseNumberLabel: valueOrMissing(options.info.caseNumber),
       authorName: finality.canBeFinal ? options.info.expertName : null,
     },
     cover: buildCover(context),
-    toc: buildToc(sections, annexes),
+    toc: buildToc(sections),
     sections,
-    annexes,
     signature: {
       expertName: valueOrMissing(options.info.expertName),
       expertTitle: valueOrMissing(options.info.expertTitle),
@@ -1282,4 +1021,4 @@ export function buildReportModel(investigation: Investigation, options: ReportOp
   };
 }
 
-export { MISSING_MARK };
+export { valueOrMissing };

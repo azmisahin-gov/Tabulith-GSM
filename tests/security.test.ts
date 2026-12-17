@@ -68,12 +68,9 @@ describe("Gizlilik ve ağ güvenliği (kaynak taraması)", () => {
     }
   });
 
-  it("tek fetch çağrısı aynı origin'deki yazı tipi varlığını okur", () => {
+  it("uygulama kodunda hiçbir ağ isteği yoktur", () => {
     const withFetch = SOURCE_FILES.filter((file) => sourceOf(file).includes("fetch("));
-    expect(withFetch.map((file) => relative(ROOT, file))).toEqual(["src/workers/report.worker.ts"]);
-    const content = sourceOf(join(ROOT, "src/workers/report.worker.ts"));
-    expect(content).toContain("loadFont");
-    expect(content).toMatch(/fetch\(url\)/);
+    expect(withFetch.map((file) => relative(ROOT, file))).toEqual([]);
   });
 
   it("Service Worker yalnız uygulama kabuğunu önbelleğe alır ve kendi ad alanını kullanır", () => {

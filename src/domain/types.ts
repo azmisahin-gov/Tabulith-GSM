@@ -325,6 +325,8 @@ export interface OfficialInfo {
   expertRegistryNumber: string | null;
   reportDate: string | null;
   mandateText: string | null;
+  /** Operatör üst yazısındaki abonelik bildirimi (isteğe bağlı, aynen aktarılır). */
+  operatorLetter: string | null;
 }
 
 export interface MandateExtraction {
@@ -344,6 +346,7 @@ export const EMPTY_OFFICIAL_INFO: OfficialInfo = {
   expertRegistryNumber: null,
   reportDate: null,
   mandateText: null,
+  operatorLetter: null,
 };
 
 export interface OfficialInfoFieldDefinition {
@@ -400,6 +403,13 @@ export const OFFICIAL_INFO_FIELDS: readonly OfficialInfoFieldDefinition[] = [
     label: "Görevlendirme metni",
     required: true,
     hint: "Görevlendirme yazısındaki inceleme konusu ifadesi; aynen aktarılır.",
+    multiline: true,
+  },
+  {
+    key: "operatorLetter",
+    label: "Operatör üst yazısı bilgileri (isteğe bağlı)",
+    required: false,
+    hint: "Operatörün üst yazısındaki sayı/abonelik bildirimi. Boş bırakılabilir; yazılan metin rapora aynen aktarılır.",
     multiline: true,
   },
 ];

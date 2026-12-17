@@ -147,16 +147,15 @@ belge üretmez.
 
 | Dosya | İçerik |
 | --- | --- |
-Tek tıkla **ZIP** indirilir; içinde üç dosya vardır:
+Tek tıkla **ZIP** indirilir; içinde iki dosya vardır:
 
 | Dosya | İçerik |
 | --- | --- |
-| `Bilirkisi_Raporu.pdf` | Ana rapor + bütün ekler; kapak, sayfa numaralı içindekiler, A4, tekrarlanan tablo başlıkları, boş imza alanı |
-| `Bilirkisi_Raporu.docx` | Düzenlenebilir rapor; aynı metin, başlıklar ve sonuçlar, Word içindekiler alanı, ek tabloları |
-| `Ek_GSM_Kayitlari.xlsx` | Bütün kayıtların filtrelenebilir tablosu; kayıt referansı, ham TİP/yön kodu, uyarı açıklaması, hat bazında sayfalar |
+| `Bilirkisi_Raporu.docx` | Rapor: kapak, içindekiler, 10 bölüm, imza alanı. Kayıt tabloları raporun içinde yer almaz. |
+| `Ek_GSM_Kayitlari.xlsx` | Ayrıntılı kayıt dökümü: her kaynak dosya için ayrı sayfa, kayıt referansı, ham TİP/yön kodu, kaynak konumu ve açıklama. |
 
-İki düğme vardır: **Raporu indir** ve **Anonim nüshayı indir**. İkisi de aynı raporu üç dosyayla
-birlikte indirir; anonim nüshada künye bilgileri ve iletişim numaraları gizlenir.
+İki düğme vardır: **Raporu indir** ve **Anonim nüshayı indir**. İkisi de aynı raporu DOCX ve XLSX
+dosyalarıyla birlikte indirir; anonim nüshada künye bilgileri ve iletişim numaraları gizlenir.
 
 Büyük dosyalarda PDF üretimi birkaç saniye sürebilir; işlem arka planda yürür, arayüz
 kilitlenmez.

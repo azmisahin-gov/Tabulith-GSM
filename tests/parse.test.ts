@@ -16,7 +16,7 @@ describe("SDK ayrıştırma hattı — sentetik Turkcell PDF ve Vodafone XLSX", 
     expect(investigation.lines).toHaveLength(3);
 
     const keys = investigation.lines.map((line) => line.key).sort();
-    expect(keys).toEqual(["905551110001", "905552220002", "905553330003"]);
+    expect(keys).toEqual(["5551110001", "5552220002", "5553330003"]);
     const displays = investigation.lines.map((line) => line.display).sort();
     expect(displays).toEqual(["05551110001", "05552220002", "05553330003"]);
     for (const line of investigation.lines) {

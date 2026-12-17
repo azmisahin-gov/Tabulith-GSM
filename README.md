@@ -239,12 +239,10 @@ sormadığı soruları üretmez.
 | Bileşen | Lisans | Kullanım |
 | --- | --- | --- |
 | Tabulith SDK v3.10.0 | Apache-2.0 | Ayrıştırma, profiller, kayıt şeması |
-| PDF.js (`pdfjs-dist`) | Apache-2.0 | PDF metin katmanı |
-| `pdf-lib`, `@pdf-lib/fontkit` | MIT | PDF üretimi |
+| PDF.js (`pdfjs-dist`) | Apache-2.0 | PDF metin katmanı (okuma) |
 | `docx` | MIT | DOCX üretimi |
 | `@e965/xlsx` (SheetJS türevi) | Apache-2.0 | XLSX okuma/yazma |
 | React, Vite, Workbox | MIT | Arayüz, derleme, PWA |
-| DejaVu Sans | Bitstream Vera / DejaVu lisansı | PDF yazı tipi (`src/assets/fonts/LICENSE-DejaVu.txt`) |
 
 Uygulama, Tabulith SDK paketlerini GitHub Release üzerinden alır ve bütünlüğünü doğrular;
 SDK kodunu kopyalayarak kendi ayrıştırıcısını oluşturmaz.

@@ -130,25 +130,11 @@ export function ReportPreview(props: { model: ReportModel }): ReactNode {
         </section>
       ))}
 
-      <h4>Ekler — Ayrıntılı GSM kayıt dökümleri</h4>
+      <h4>Ekler</h4>
       <p className="small muted">
-        {model.annexes.length} ek tablosu, toplam{" "}
-        {model.annexes.reduce((sum, group) => sum + group.rows.length, 0).toLocaleString("tr-TR")} kayıt.
-        Kayıtların tamamı PDF ve DOCX raporunun eklerinde yer alır.
+        Ayrıntılı kayıt dökümü, raporla birlikte ayrı bir elektronik tablo dosyası
+        (Ek_GSM_Kayitlari.xlsx) olarak indirilir.
       </p>
-      {model.annexes.map((group) => (
-        <div key={group.id}>
-          <h5>{group.title}</h5>
-          <p className="small muted">{group.intro}</p>
-          <PreviewTable table={{ columns: group.columns, rows: group.rows.slice(0, 5) }} />
-          {group.rows.length > 5 ? (
-            <p className="preview__caption">
-              Önizlemede ilk 5 kayıt gösterilmiştir; tamamı ({group.rows.length.toLocaleString("tr-TR")}{" "}
-              kayıt) indirilen raporun ekinde yer alır.
-            </p>
-          ) : null}
-        </div>
-      ))}
 
       <h4>Bilirkişi</h4>
       <p>

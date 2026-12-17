@@ -52,16 +52,6 @@ export interface ReportSection {
   blocks: Block[];
 }
 
-export interface AnnexGroup {
-  id: string;
-  title: string;
-  intro: string;
-  columns: TableColumn[];
-  rows: string[][];
-  /** Ek tablosunda geçen uyarı kodlarının Türkçe karşılıkları. */
-  legend: { code: string; text: string }[];
-}
-
 /** İçindekiler girdisi; sayfa numarası PDF renderer'ında çözülür. */
 export interface TocEntry {
   id: string;
@@ -103,7 +93,6 @@ export interface ReportModel {
   cover: { fields: CoverField[]; notices: string[] };
   toc: TocEntry[];
   sections: ReportSection[];
-  annexes: AnnexGroup[];
   signature: ReportSignature;
   draft: { isDraft: boolean; blockers: string[]; missingFields: string[] };
 }

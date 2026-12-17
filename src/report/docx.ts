@@ -6,7 +6,6 @@ import {
   Header,
   HeadingLevel,
   PageNumber,
-  PageOrientation,
   Packer,
   Paragraph,
   ShadingType,
@@ -226,27 +225,27 @@ function headerFooter(model: ReportModel): { header: Header; footer: Footer } {
 
 function coverChildren(model: ReportModel): (Paragraph | Table)[] {
   const children: (Paragraph | Table)[] = [
-    paragraph("T.C.", { bold: true, size: 18, color: MUTED, alignment: AlignmentType.CENTER, spacingAfter: 80 }),
+    paragraph("T.C.", { bold: true, size: 20, color: MUTED, alignment: AlignmentType.CENTER, spacingAfter: 120 }),
     paragraph(model.cover.fields[0]?.value ?? "", {
       bold: true,
-      size: 24,
+      size: 26,
       color: model.cover.fields[0]?.missing === true ? WARNING : ACCENT,
       alignment: AlignmentType.CENTER,
-      spacingAfter: 420,
+      spacingAfter: 480,
     }),
     paragraph(model.meta.title, {
       bold: true,
-      size: 40,
+      size: 44,
       color: ACCENT,
       alignment: AlignmentType.CENTER,
-      spacingAfter: 120,
+      spacingAfter: 160,
     }),
     paragraph(model.meta.subtitle, {
       bold: true,
       size: 22,
       color: MUTED,
       alignment: AlignmentType.CENTER,
-      spacingAfter: 320,
+      spacingAfter: 400,
     }),
   ];
 
@@ -379,11 +378,6 @@ export async function generateDocx(model: ReportModel): Promise<Uint8Array> {
       spacing: { after: 160 },
     }),
     new TableOfContents("İçindekiler", { hyperlink: true, headingStyleRange: "1-2" }),
-    paragraph(
-      "İçindekiler alanı, belge açıldığında güncellenir. Sayfa numaraları bu güncellemeden sonra görünür.",
-      { size: 14, color: MUTED },
-    ),
-    new Paragraph({ children: [], pageBreakBefore: true }),
   ];
 
   for (const section of model.sections) {
@@ -433,53 +427,12 @@ export async function generateDocx(model: ReportModel): Promise<Uint8Array> {
 
   const { header, footer } = headerFooter(model);
 
-  const annexChildren: (Paragraph | Table)[] = [
-    new Paragraph({
-      children: [textRun("EKLER — AYRINTILI GSM KAYIT DÖKÜMLERİ", { bold: true, size: 28, color: ACCENT })],
-      heading: HeadingLevel.HEADING_1,
-      spacing: { after: 120 },
-    }),
-    paragraph(
-      "Bu bölümde incelenen bütün kayıtlar kaynak dosya ve kaynak konumu bilgisiyle gösterilmiştir. Kayıt referansları rapor içinde tektir.",
-      { size: SMALL_SIZE },
-    ),
-  ];
-
-  for (const group of model.annexes) {
-    annexChildren.push(
-      subHeading(group.title, true),
-      paragraph(group.intro, { size: 14, color: MUTED }),
-      buildTable({ columns: group.columns, rows: group.rows, compact: true, repeatHeader: true }),
-    );
-    if (group.legend.length > 0) {
-      annexChildren.push(
-        paragraph("Uyarı kodları", { bold: true, size: 14, color: MUTED, spacingAfter: 40 }),
-        paragraph(group.legend.map((item) => `${item.code}: ${item.text}`).join("  •  "), {
-          size: 14,
-          color: MUTED,
-        }),
-      );
-    }
-  }
-
   const sections: ISectionOptions[] = [
     {
       properties: { page: { margin: { top: 1000, bottom: 900, left: 1000, right: 1000 } } },
       headers: { default: header },
       footers: { default: footer },
       children: mainChildren,
-    },
-    {
-      properties: {
-        page: {
-          size: { orientation: PageOrientation.LANDSCAPE },
-          margin: { top: 800, bottom: 800, left: 700, right: 700 },
-        },
-        type: "nextPage",
-      },
-      headers: { default: header },
-      footers: { default: footer },
-      children: annexChildren,
     },
   ];
 

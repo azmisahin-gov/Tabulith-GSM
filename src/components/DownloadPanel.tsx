@@ -18,23 +18,19 @@ export function DownloadPanel(props: {
   const blocked = !finality.canBeFinal;
   const working =
     states.zip.status === "working" ||
-    states.pdf.status === "working" ||
     states.docx.status === "working" ||
     states.xlsx.status === "working";
 
   const stage =
     states.zip.status === "working"
       ? states.zip.stage
-      : states.pdf.status === "working"
-        ? states.pdf.stage
-        : states.docx.status === "working"
-          ? states.docx.stage
-          : states.xlsx.status === "working"
-            ? states.xlsx.stage
-            : null;
+      : states.docx.status === "working"
+        ? states.docx.stage
+        : states.xlsx.status === "working"
+          ? states.xlsx.stage
+          : null;
 
-  const error =
-    states.zip.error ?? states.pdf.error ?? states.docx.error ?? states.xlsx.error ?? null;
+  const error = states.zip.error ?? states.docx.error ?? states.xlsx.error ?? null;
 
   return (
     <div className="stack">
@@ -58,7 +54,7 @@ export function DownloadPanel(props: {
           disabled={blocked || working}
         >
           Raporu indir
-          <span className="button__hint">PDF + DOCX + XLSX · tek dosya</span>
+          <span className="button__hint">DOCX + XLSX · tek dosya</span>
         </button>
         <button
           type="button"
@@ -67,7 +63,7 @@ export function DownloadPanel(props: {
           disabled={blocked || working}
         >
           Anonim nüshayı indir
-          <span className="button__hint">PDF + DOCX + XLSX · künye ve numaralar gizli</span>
+          <span className="button__hint">DOCX + XLSX · künye ve numaralar gizli</span>
         </button>
       </div>
 
@@ -79,14 +75,6 @@ export function DownloadPanel(props: {
 
       <div className="inline">
         <span className="small muted">Tek tek indir:</span>
-        <button
-          type="button"
-          className="button button--secondary button--small"
-          onClick={() => props.onGenerate("pdf", false)}
-          disabled={blocked || working}
-        >
-          PDF
-        </button>
         <button
           type="button"
           className="button button--secondary button--small"
@@ -114,8 +102,8 @@ export function DownloadPanel(props: {
       <p className="small muted">
         {formatNumber(props.investigation.totals.recordCount)} kayıt,{" "}
         {formatNumber(props.investigation.totals.lineCount)} hat ve{" "}
-        {formatNumber(props.investigation.totals.fileCount)} kaynak dosya rapora işlenmiştir. PDF ve
-        DOCX eklerinde bütün kayıtlar yer alır.
+        {formatNumber(props.investigation.totals.fileCount)} kaynak dosya rapora işlenmiştir. Bütün
+        kayıtlar, ayrıntılı döküm dosyasında (XLSX) yer alır.
       </p>
     </div>
   );

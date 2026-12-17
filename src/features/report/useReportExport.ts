@@ -52,9 +52,8 @@ function download(bytes: ArrayBuffer, fileName: string, mimeType: string): void 
  * Üretim Web Worker içinde yapılır; arayüz kilitlenmez. Dosya indirme
  * tarayıcının kendi indirme akışıyla gerçekleşir, hiçbir ağ isteği oluşmaz.
  */
-export function useReportExport(fontUrls: { regular: string; bold: string }): ReportExportApi {
+export function useReportExport(): ReportExportApi {
   const [states, setStates] = useState<Record<ReportFormat, ExportState>>({
-    pdf: IDLE,
     docx: IDLE,
     xlsx: IDLE,
     zip: IDLE,
@@ -125,17 +124,16 @@ export function useReportExport(fontUrls: { regular: string; bold: string }): Re
         format,
         model,
         investigation,
-        fontUrls,
         anonymize: options.anonymize === true,
       });
       return Promise.resolve();
     },
-    [fontUrls],
+    [],
   );
 
   const reset = useCallback(() => {
     pendingRef.current.clear();
-    setStates({ pdf: IDLE, docx: IDLE, xlsx: IDLE, zip: IDLE });
+    setStates({ docx: IDLE, xlsx: IDLE, zip: IDLE });
   }, []);
 
   return { states, generate, reset };

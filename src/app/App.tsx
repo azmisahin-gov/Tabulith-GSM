@@ -1,6 +1,4 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import regularFontUrl from "../assets/fonts/DejaVuSans.ttf?url";
-import boldFontUrl from "../assets/fonts/DejaVuSans-Bold.ttf?url";
 import { evaluateFinality, normalizeOfficialInfo } from "../domain/official";
 import { extractMandateSuggestions } from "../domain/mandate";
 import { formatNumber, formatLocalDateTime } from "../domain/labels";
@@ -29,8 +27,6 @@ import { Notice, Section, Stat } from "../components/Section";
 import { UpdateBanner } from "../components/UpdateBanner";
 import { BrandMark } from "../components/icons";
 
-const FONT_URLS = { regular: regularFontUrl, bold: boldFontUrl };
-
 const NAV = [
   { href: "#dosyalar", label: "Dosyalar" },
   { href: "#ozet", label: "Özet" },
@@ -45,7 +41,7 @@ export default function App(): ReactNode {
   const pwa = usePwaUpdate();
   const { entries, investigation, isParsing, allLinesConfirmed, addFiles, removeFile, reset, confirmLine, overrideLine, extractMandateText } =
     useInvestigation(__APP_VERSION__);
-  const report = useReportExport(FONT_URLS);
+  const report = useReportExport();
 
   const [info, setInfo] = useState<OfficialInfo>(EMPTY_OFFICIAL_INFO);
   const [scope, setScope] = useState<ScopeAssessment>("belirsiz");

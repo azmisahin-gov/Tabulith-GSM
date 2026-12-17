@@ -1,5 +1,5 @@
 import type { GsmRecord, Investigation, LineSummary, ParsedFile } from "../domain/types";
-import type { AnnexGroup, Block, ReportModel, ReportSection, ReportTable, TocEntry } from "./types";
+import type { Block, ReportModel, ReportSection, ReportTable, TocEntry } from "./types";
 
 /**
  * Anonim değerlendirme nüshası.
@@ -144,15 +144,6 @@ function anonymizeSection(section: ReportSection, anonymizer: Anonymizer): Repor
   };
 }
 
-function anonymizeAnnex(group: AnnexGroup, anonymizer: Anonymizer): AnnexGroup {
-  return {
-    ...group,
-    title: anonymizer.replace(group.title),
-    intro: anonymizer.replace(group.intro),
-    rows: group.rows.map((row) => row.map((cell) => anonymizer.replace(cell))),
-  };
-}
-
 function anonymizeCoverField(
   field: ReportModel["cover"]["fields"][number],
 ): ReportModel["cover"]["fields"][number] {
@@ -259,8 +250,18 @@ export function anonymizeReport(model: ReportModel, investigation: Investigation
       notices: model.cover.notices.map((notice) => anonymizer.replace(notice)),
     },
     toc,
-    sections: model.sections.map((section) => anonymizeSection(section, anonymizer)),
-    annexes: model.annexes.map((group) => anonymizeAnnex(group, anonymizer)),
+    sections: model.sections.map((section) => anonymizeSection(section, anonymizer)).map((section) => {
+      // Operatör üst yazısı abonelik bilgisi içerebilir; anonim nüshada gizlenir.
+      if (section.id !== "belgeler") return section;
+      return {
+        ...section,
+        blocks: section.blocks.map((block) =>
+          block.kind === "note" && block.title === "Operatör üst yazısı"
+            ? { ...block, text: WITHHELD }
+            : block,
+        ),
+      };
+    }),
     signature: {
       expertName: WITHHELD,
       expertTitle: model.signature.expertTitle,
