@@ -109,9 +109,9 @@ function timezoneNote(profile: OperatorProfile): string {
     case "source":
       return "Saat dilimi kaynak belgede bildirilmiştir.";
     case "user":
-      return `Kaynak dosyada saat dilimi alanı bulunmamaktadır; ${profile.timezone ?? "bilinmeyen"} değeri kullanıcı teyidine dayanır, dosyanın kendi bildirimi değildir.`;
+      return `Kaynak dosyada saat dilimi alanı bulunmamaktadır; ${profile.timezone ?? "bilinmeyen"} değeri kullanıcı teyidine dayanır, dosyanın kendi bildirimi değildir. Saat dilimi ayrıca doğrulanmamıştır.`;
     case "profile":
-      return `Kaynak dosyada saat dilimi alanı bulunmamaktadır; ${profile.timezone ?? "bilinmeyen"} değeri profil varsayımıdır.`;
+      return `Kaynak dosyada saat dilimi alanı bulunmamaktadır; ${profile.timezone ?? "bilinmeyen"} değeri profil varsayımıdır. Saat dilimi ayrıca doğrulanmamıştır.`;
     default:
       return "Saat dilimi belirlenememiştir; tarih-saat değerleri yorumsuz bırakılmıştır.";
   }
@@ -323,7 +323,10 @@ export async function parseGsmFile(input: ParseFileInput): Promise<ParseFileResu
     .map((record) => record.localStart)
     .filter((value): value is string => value !== null)
     .sort();
-  const callerMismatchCount = records.filter((record) => !record.callerMatchesLine).length;
+  const callerMismatchCount = records.filter(
+    (record) =>
+      (record.callerRaw !== null || record.callerE164 !== null) && !record.callerMatchesLine,
+  ).length;
   const sourceLocationMissingCount = records.filter(
     (record) => record.pageNumber === null && record.rowNumber === null,
   ).length;

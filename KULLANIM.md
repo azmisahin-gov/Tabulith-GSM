@@ -140,8 +140,8 @@ kaynak muhasebesi tutarlı ve kayıt konumları tam ise **BİLİRKİŞİ RAPORU*
 Bu koşullar tamamlanmadan indirme düğmeleri kapalıdır ve eksikler listelenir; uygulama taslak
 belge üretmez.
 
-Önizleme, indirilecek belgenin aynı içeriğini gösterir (eklerin tamamı PDF/DOCX içindedir;
-önizlemede eklerin ilk kayıtları gösterilir).
+Önizleme, indirilecek DOCX raporunun aynı bölümlerini gösterir. Kayıtların tamamı raporun
+içinde değil, ayrı XLSX dökümünde yer alır.
 
 İndirilecek dosyalar:
 
@@ -157,8 +157,8 @@ Tek tıkla **ZIP** indirilir; içinde iki dosya vardır:
 İki düğme vardır: **Raporu indir** ve **Anonim nüshayı indir**. İkisi de aynı raporu DOCX ve XLSX
 dosyalarıyla birlikte indirir; anonim nüshada künye bilgileri ve iletişim numaraları gizlenir.
 
-Büyük dosyalarda PDF üretimi birkaç saniye sürebilir; işlem arka planda yürür, arayüz
-kilitlenmez.
+Büyük dosyalarda DOCX ve XLSX üretimi birkaç saniye sürebilir; işlem arka planda yürür,
+arayüz kilitlenmez.
 
 ### Anonim değerlendirme nüshası
 
@@ -169,8 +169,8 @@ Bu nüshada:
 
 - görevlendiren merci `… Cumhuriyet Başsavcılığı`, dosya numarası `2026/…`, taraf bilgileri,
   bilirkişi adı ve sicil numarası `…` olur;
-- telefon numaraları uzunluğu korunarak maskelenir (`05551110001` → `05550000001`); aynı numara
-  her yerde aynı maskeyi alır;
+- telefon numaraları sıra numarasıyla maskelenir; aynı abone numarası farklı yazımlarda da
+  aynı maskeyi alır;
 - dosya adları `Dosya-1.pdf`, `Dosya-2.xlsx` biçimine döner;
 - operatör üst yazısının sayısı, tarihi ve abonelik bildirimi gizlenir;
 - **kayıt sayıları, tür/yön dağılımı, tarihler, süreler, SHA-256 özetleri, kayıt referansları ve
@@ -195,9 +195,9 @@ Aynı alanda barındırılan başka uygulamaların önbelleklerine dokunulmaz.
 | "Dosya biçimi desteklenmiyor" | Yalnız Turkcell PDF ve Vodafone XLSX desteklenir. |
 | "Beklenen sütun başlıkları bulunamadı" | Dosya düzeni profile uymuyor; doğru operatör dökümü olduğunu kontrol edin. |
 | Hat "Güven: düşük" | Arayan alanı tutarsız; hattı elle girin ve doğrulayın. |
-| Çok sayıda "inceleme" kaydı | Kaynakta tanımsız kodlar veya eksik alanlar var; raporun 7. bölümüne bakın. |
+| Çok sayıda "inceleme" kaydı | Kaynakta tanımsız kodlar veya eksik alanlar var; raporun 8. bölümüne bakın. |
 | "Kaynakta bildirilen sayı yok" | Vodafone dökümünde bildirilen toplam satırı yoktur; karşılaştırma yapılamaz. |
-| PDF çok uzun | Normaldir: ekler bütün kayıtları içerir. |
+| XLSX dökümü çok büyük | Normaldir: döküm bütün kayıtları içerir. |
 
 ## Sınırlar
 

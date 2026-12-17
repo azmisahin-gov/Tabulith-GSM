@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createInvestigation } from "../../domain/investigation";
+import { e164OfLineKey, lineKeyOf } from "../../domain/keys";
 import { applyLineOverride, buildLineSummaries } from "../../domain/lines";
 import type { GsmRecord, Investigation, LineDetection, ParsedFile } from "../../domain/types";
 import { SDK_PACKAGES, SDK_RELEASE } from "../../app/sdk";
@@ -29,7 +30,7 @@ function detectionForOverride(
   detection: LineDetection,
   override: { key: string; display: string },
 ): LineDetection {
-  const e164 = /^\d{10,15}$/.test(override.key) ? `+${override.key}` : null;
+  const e164 = e164OfLineKey(override.key);
   return {
     ...detection,
     value: override.display,
@@ -207,6 +208,8 @@ export function useInvestigation(appVersion: string) {
   const reset = useCallback(() => {
     workerRef.current?.postMessage({ type: "cancel", fileId: "*" });
     pendingRef.current.clear();
+    for (const resolve of mandateResolvers.current.values()) resolve("");
+    mandateResolvers.current.clear();
     parsingCountRef.current = 0;
     setIsParsing(false);
     setEntries([]);
@@ -219,14 +222,14 @@ export function useInvestigation(appVersion: string) {
   }, []);
 
   const overrideLine = useCallback((id: string, raw: string) => {
-    const digits = raw.replace(/\D/g, "");
+    const key = lineKeyOf(raw, null);
     setEntries((current) =>
       current.map((entry) => {
         if (entry.id !== id) return entry;
-        if (digits === "") return { ...entry, lineOverride: null, lineConfirmed: false };
+        if (key === null) return { ...entry, lineOverride: null, lineConfirmed: false };
         return {
           ...entry,
-          lineOverride: { key: digits, display: raw.trim() },
+          lineOverride: { key, display: raw.trim() },
           lineConfirmed: true,
         };
       }),
@@ -255,12 +258,15 @@ export function useInvestigation(appVersion: string) {
       const file: ParsedFile = {
         ...result.file,
         detection,
-        callerMismatchCount: fileRecords.filter((record) => !record.callerMatchesLine).length,
+        callerMismatchCount: fileRecords.filter(
+          (record) =>
+            (record.callerRaw !== null || record.callerE164 !== null) &&
+            !record.callerMatchesLine,
+        ).length,
       };
       files.push(file);
       records.push(...fileRecords);
-      const key = detection.key;
-      if (key !== null && entry.lineConfirmed) confirmations[key] = true;
+      if (entry.lineConfirmed) confirmations[result.file.fileId] = true;
     }
 
     const built = createInvestigation({

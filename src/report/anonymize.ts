@@ -1,3 +1,4 @@
+import { lineKeyOf } from "../domain/keys";
 import type { GsmRecord, Investigation, LineSummary, ParsedFile } from "../domain/types";
 import type { Block, ReportModel, ReportSection, ReportTable, TocEntry } from "./types";
 
@@ -18,20 +19,15 @@ export interface Anonymizer {
 /** Kimliği belirten metinlerin yerine kullanılan işaret. */
 const WITHHELD = "…";
 
-function digitsOf(value: string | null): string | null {
-  if (value === null) return null;
-  const digits = value.replace(/\D/g, "");
-  return digits.length === 0 ? null : digits;
-}
-
 function extensionOf(fileName: string): string {
   const index = fileName.lastIndexOf(".");
   return index < 0 ? "" : fileName.slice(index).toLowerCase();
 }
 
 /**
- * Numarayı, uzunluğunu ve ilk dört hanesini koruyarak sıra numarasıyla değiştirir.
- * Aynı numara her yerde aynı maskeyi alır; farklı numaralar çakışmaz.
+ * Kanonik numara anahtarını, ilk dört hanesini ve uzunluğunu koruyarak sıra
+ * numarasıyla değiştirir. Aynı abone numarası farklı yazımlarda da aynı
+ * kanonik anahtara indiği için aynı maskeyi alır.
  */
 function maskNumber(digits: string, index: number): string {
   if (digits.length < 7) return digits;
@@ -54,18 +50,27 @@ function maskCaseNumber(value: string): string {
   return match?.[1] !== undefined ? `${match[1]}/…` : WITHHELD;
 }
 
-export function createAnonymizer(investigation: Investigation): Anonymizer {
+export function createAnonymizer(
+  investigation: Investigation,
+  sensitiveValues: readonly string[] = [],
+): Anonymizer {
   const fileNames = new Map<string, string>();
   investigation.files.forEach((file, index) => {
     fileNames.set(file.fileName, `Dosya-${index + 1}${extensionOf(file.fileName)}`);
   });
 
+  const sensitive = new Map<string, string>();
+  for (const value of sensitiveValues) {
+    const trimmed = value.trim();
+    if (trimmed.length >= 3) sensitive.set(trimmed, WITHHELD);
+  }
+
+  // Numara anahtarları ham/e164 biçimlerinden bağımsız üretilir. Böylece aynı
+  // abone numarası farklı yazımlarla geçse de aynı maskeyi alır.
   const numbers = new Map<string, string>();
   const collect = (raw: string | null, e164: string | null): void => {
-    const rawDigits = digitsOf(raw);
-    if (rawDigits !== null && !numbers.has(rawDigits)) numbers.set(rawDigits, "");
-    const e164Digits = digitsOf(e164);
-    if (e164Digits !== null && !numbers.has(e164Digits)) numbers.set(e164Digits, "");
+    const key = lineKeyOf(raw, e164);
+    if (key !== null) numbers.set(key, "");
   };
   for (const record of investigation.records) {
     collect(record.callerRaw, record.callerE164);
@@ -76,19 +81,24 @@ export function createAnonymizer(investigation: Investigation): Anonymizer {
   }
   [...numbers.keys()]
     .sort((left, right) => left.localeCompare(right))
-    .forEach((digits, index) => numbers.set(digits, maskNumber(digits, index + 1)));
+    .forEach((key, index) => numbers.set(key, maskNumber(key, index + 1)));
 
   const numberPattern = /\+?\d[\d\s().-]{4,20}\d/g;
 
   const replace = (text: string): string => {
     if (text === "") return text;
     let result = text;
+    for (const [from, to] of [...sensitive.entries()].sort(
+      (left, right) => right[0].length - left[0].length,
+    )) {
+      if (result.includes(from)) result = result.split(from).join(to);
+    }
     for (const [from, to] of fileNames) {
       if (result.includes(from)) result = result.split(from).join(to);
     }
     result = result.replace(numberPattern, (match) => {
-      const digits = match.replace(/\D/g, "");
-      const masked = numbers.get(digits);
+      const key = lineKeyOf(match, null);
+      const masked = key === null ? undefined : numbers.get(key);
       return masked === undefined ? match : masked;
     });
     return result;
@@ -146,6 +156,7 @@ function anonymizeSection(section: ReportSection, anonymizer: Anonymizer): Repor
 
 function anonymizeCoverField(
   field: ReportModel["cover"]["fields"][number],
+  anonymizer: Anonymizer,
 ): ReportModel["cover"]["fields"][number] {
   switch (field.label) {
     case "Görevlendiren merci":
@@ -156,10 +167,46 @@ function anonymizeCoverField(
     case "Bilirkişi":
     case "Sicil numarası":
       return { ...field, value: WITHHELD, missing: false };
+    case "İnceleme konusu":
+      return { ...field, value: anonymizer.replace(field.value), missing: field.missing };
     default:
-      // Tarih, unvan ve inceleme konusu kimlik belirtmez; raporun okunabilirliği için korunur.
-      return { ...field, missing: false };
+      // Tarih ve unvan kimlik belirtmez; raporun okunabilirliği için korunur.
+      return { ...field };
   }
+}
+
+/** Kapak ve görevlendirme metninde geçebilecek tanımlayıcı değerler. */
+function sensitiveValuesOf(model: ReportModel): string[] {
+  const values: string[] = [];
+  const add = (value: string | null | undefined): void => {
+    if (value !== null && value !== undefined && value.trim().length >= 3) {
+      values.push(value.trim());
+    }
+  };
+  for (const field of model.cover.fields) {
+    if (field.missing) continue;
+    switch (field.label) {
+      case "Görevlendiren merci":
+      case "Dosya numarası":
+      case "Bilirkişi":
+      case "Sicil numarası":
+        add(field.value);
+        break;
+      case "Taraf bilgileri": {
+        add(field.value);
+        for (const part of field.value.split(/[—–\-;,\n]/)) {
+          const separator = part.indexOf(":");
+          add((separator >= 0 ? part.slice(separator + 1) : part).trim());
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  add(model.signature.expertName);
+  add(model.signature.registryNumber);
+  return [...new Set(values)];
 }
 
 export interface AnonymizedReport {
@@ -175,6 +222,7 @@ function anonymizeRecord(record: GsmRecord, anonymizer: Anonymizer): GsmRecord {
     calleeRaw: record.calleeRaw === null ? null : anonymizer.replace(record.calleeRaw),
     callerE164: record.callerE164 === null ? null : anonymizer.replace(record.callerE164),
     calleeE164: record.calleeE164 === null ? null : anonymizer.replace(record.calleeE164),
+    sheetName: record.sheetName === null ? null : anonymizer.replace(record.sheetName),
   };
 }
 
@@ -209,6 +257,17 @@ function anonymizeFile(file: ParsedFile, anonymizer: Anonymizer): ParsedFile {
         value: anonymizer.replace(candidate.value),
       })),
     },
+    units: file.units.map((unit) => ({ ...unit, name: anonymizer.replace(unit.name) })),
+    warnings: file.warnings.map((warning) => ({
+      ...warning,
+      unitName: warning.unitName === null ? null : anonymizer.replace(warning.unitName),
+      location: warning.location === null ? null : anonymizer.replace(warning.location),
+    })),
+    errors: file.errors.map((error) => ({
+      ...error,
+      unitName: error.unitName === null ? null : anonymizer.replace(error.unitName),
+      location: error.location === null ? null : anonymizer.replace(error.location),
+    })),
   };
 }
 
@@ -232,7 +291,7 @@ function anonymizeInvestigation(investigation: Investigation, anonymizer: Anonym
  * referanslarını ve aynı sayımları taşır; yalnız tanımlayıcı metinler maskelenir.
  */
 export function anonymizeReport(model: ReportModel, investigation: Investigation): AnonymizedReport {
-  const anonymizer = createAnonymizer(investigation);
+  const anonymizer = createAnonymizer(investigation, sensitiveValuesOf(model));
   const toc: TocEntry[] = model.toc.map((entry) => ({
     ...entry,
     title: anonymizer.replace(entry.title),
@@ -246,7 +305,7 @@ export function anonymizeReport(model: ReportModel, investigation: Investigation
       authorName: null,
     },
     cover: {
-      fields: model.cover.fields.map(anonymizeCoverField),
+      fields: model.cover.fields.map((field) => anonymizeCoverField(field, anonymizer)),
       notices: model.cover.notices.map((notice) => anonymizer.replace(notice)),
     },
     toc,

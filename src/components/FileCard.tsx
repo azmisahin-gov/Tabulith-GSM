@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { formatBytes, formatLocalDateTime, formatNumber } from "../domain/labels";
-import { displayNumber } from "../domain/keys";
+import { displayNumber, e164OfLineKey } from "../domain/keys";
 import type { FileEntry } from "../features/parse/useInvestigation";
 import { Notice } from "./Section";
 
@@ -22,7 +22,28 @@ export function FileCard(props: {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(result?.file.detection.value ?? "");
 
-  const confidence = result?.file.detection.confidence ?? "yok";
+  const detection =
+    result === null
+      ? null
+      : entry.lineOverride === null
+        ? result.file.detection
+        : {
+            ...result.file.detection,
+            value: entry.lineOverride.display,
+            key: entry.lineOverride.key,
+            e164: e164OfLineKey(entry.lineOverride.key),
+            confidence: "yuksek" as const,
+            coverage: 1,
+            basis:
+              "İncelenen GSM hattı, dosya başlığındaki sorgu bilgisinden güvenle okunamadığı için kullanıcı tarafından elle belirlenmiştir.",
+          };
+
+  useEffect(() => {
+    if (!editing) setDraft(detection?.value ?? "");
+  }, [detection?.value, editing]);
+
+  const confidence = detection?.confidence ?? "yok";
+  const canConfirm = detection !== null && detection.key !== null;
   const needsConfirmation = result !== null && !entry.lineConfirmed;
 
   return (
@@ -125,8 +146,12 @@ export function FileCard(props: {
               <div className="stat__label">Kapsam</div>
               <div className="stat__value stat__value--small">
                 {result.file.format === "pdf"
-                  ? `${formatNumber(result.file.pageCount ?? 0)} PDF sayfası`
-                  : `${formatNumber(result.file.sheetCount ?? 0)} çalışma sayfası`}
+                  ? result.file.pageCount === null
+                    ? "Sayfa bilgisi yok"
+                    : `${formatNumber(result.file.pageCount)} PDF sayfası`
+                  : result.file.sheetCount === null
+                    ? "Sayfa bilgisi yok"
+                    : `${formatNumber(result.file.sheetCount)} çalışma sayfası`}
               </div>
             </div>
           </div>
@@ -136,7 +161,7 @@ export function FileCard(props: {
               <div className="stat__label">İncelenen GSM hattı</div>
               <div className="inline" style={{ marginTop: 2 }}>
                 <strong className="mono">
-                  {displayNumber(result.file.detection.value, result.file.detection.e164)}
+                  {displayNumber(detection?.value ?? null, detection?.e164 ?? null)}
                 </strong>
                 <span
                   className={`badge ${
@@ -147,7 +172,7 @@ export function FileCard(props: {
                 </span>
               </div>
               <p className="small muted" style={{ marginTop: 4, maxWidth: "70ch" }}>
-                {result.file.detection.basis}
+                {detection?.basis ?? "Hat bilgisi okunamadı."}
               </p>
             </div>
 
@@ -181,7 +206,7 @@ export function FileCard(props: {
                 </>
               ) : (
                 <>
-                  {!entry.lineConfirmed ? (
+                  {!entry.lineConfirmed && canConfirm ? (
                     <button
                       type="button"
                       className="button button--primary button--small"
@@ -194,7 +219,7 @@ export function FileCard(props: {
                     type="button"
                     className="button button--secondary button--small"
                     onClick={() => {
-                      setDraft(result.file.detection.value ?? "");
+                      setDraft(detection?.value ?? "");
                       setEditing(true);
                     }}
                   >
@@ -208,9 +233,11 @@ export function FileCard(props: {
           {needsConfirmation ? (
             <div className="mt-12">
               <Notice tone="warning" title="Hat doğrulaması gerekli">
-                {confidence === "yuksek"
-                  ? "Tespit edilen hat yalnız bir öneridir (arayan alanının en sık değeri). İncelenen hattı doğrulamadan rapor nihai olarak işaretlenemez."
-                  : "Dosya bilgisinden incelenen hat güvenle belirlenemedi. Doğru hattı girin veya doğrulayın; doğrulama yapılmadan rapor nihai olarak işaretlenemez."}
+                {canConfirm
+                  ? confidence === "yuksek"
+                    ? "Tespit edilen hat yalnız bir öneridir (arayan alanının en sık değeri). İncelenen hattı doğrulamadan rapor nihai olarak işaretlenemez."
+                    : "Dosya bilgisinden incelenen hat güvenle belirlenemedi. Doğru hattı girin veya doğrulayın; doğrulama yapılmadan rapor nihai olarak işaretlenemez."
+                  : "Dosya bilgisinden incelenen hat belirlenemedi. 'Hattı değiştir' ile doğru numarayı girin; numara girilmeden rapor nihai olarak işaretlenemez."}
               </Notice>
             </div>
           ) : null}

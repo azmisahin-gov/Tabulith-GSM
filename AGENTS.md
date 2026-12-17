@@ -5,7 +5,7 @@ Bu dosya, depoda çalışan ajanlar için kalıcı bağlam notlarıdır.
 ## Proje
 
 Turkcell PDF ve Vodafone XLSX GSM dökümlerini tarayıcıda inceleyip bilirkişi raporu taslağı
-(PDF/DOCX/XLSX) üreten PWA. Sunucu yok; dosyalar cihazda kalır.
+(DOCX + XLSX) üreten PWA. Sunucu yok; dosyalar cihazda kalır.
 
 ## Komutlar
 
@@ -25,7 +25,7 @@ npm run sdk:verify # vendor/*.tgz özetlerini doğrular
   kod sözlüğü yazılmaz; SDK kodu kopyalanmaz.
 - Kayıtlar `src/domain/records.ts` içinde `ExportRecord` → `GsmRecord` olarak çevrilir; ham
   değerler korunur, tahmin yapılmaz.
-- Rapor içeriği `src/report/model.ts` içinde tek modelde üretilir; PDF, DOCX ve HTML
+- Rapor içeriği `src/report/model.ts` içinde tek modelde üretilir; DOCX, XLSX ve HTML
   önizlemesi bu modeli tüketir. Metni iki yerde ayrı yazmayın.
 - Ağır işler `src/workers/*.worker.ts` içinde yürür. Ana thread'de dosya ayrıştırma veya rapor
   üretimi yapılmaz.

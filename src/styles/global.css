@@ -946,7 +946,27 @@ table.data td.num {
 .preview__caption {
   font-size: 11px;
   color: var(--ink-400);
-  margin: -8px 0 12px;
+  margin: 0 0 8px;
+}
+
+.preview__toc {
+  border: 1px solid var(--line-200, #dde1e8);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 16px 0 20px;
+  background: #f8fafc;
+}
+
+.preview__toc ol {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  columns: 2;
+  column-gap: 24px;
+}
+
+.preview__toc li {
+  margin: 2px 0;
+  break-inside: avoid;
 }
 
 .preview__note {

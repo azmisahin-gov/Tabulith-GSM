@@ -56,6 +56,12 @@ export interface FinalityInput {
   linesConfirmed: boolean;
   review: ExpertReview;
   accounting: AccountingHealth;
+  /** Yüklenen ancak ayrıştırılamayan dosya sayısı. */
+  failedFileCount?: number;
+  /** Ayrıştırma sırasında oluşan ölümcül hata sayısı. */
+  fatalErrorCount?: number;
+  /** İncelemeye giren toplam kayıt sayısı. */
+  recordCount?: number;
 }
 
 export interface Finality {
@@ -89,6 +95,19 @@ export function evaluateFinality(input: FinalityInput): Finality {
   const missingReview = missingReviewItems(input.review);
   const blockers: string[] = [];
 
+  if ((input.failedFileCount ?? 0) > 0) {
+    blockers.push(
+      `${input.failedFileCount} kaynak dosya işlenemedi. Bütün dosyalar başarıyla okunmadan rapor nihai işaretlenemez.`,
+    );
+  }
+  if ((input.fatalErrorCount ?? 0) > 0) {
+    blockers.push(
+      "Ayrıştırma sırasında ölümcül hata oluştu. Kayıtların tamamı doğrulanmadan rapor nihai işaretlenemez.",
+    );
+  }
+  if (input.recordCount === 0) {
+    blockers.push("İncelemeye giren kayıt bulunmuyor. Kayıt okunmadan rapor nihai işaretlenemez.");
+  }
   if (missingFields.length > 0) {
     blockers.push(
       `Resmî bilgi alanları eksik: ${missingFields.map((field) => field.label).join(", ")}.`,
@@ -117,11 +136,13 @@ export function evaluateFinality(input: FinalityInput): Finality {
   }
 
   const canBeFinal = blockers.length === 0;
-  const stage: ReportStage = !canBeFinal
-    ? missingReview.length === EXPERT_REVIEW_ITEMS.length
-      ? "kontrol-bekliyor"
-      : "teknik-tamamlandi"
-    : "nihai";
+  const stage: ReportStage = canBeFinal
+    ? "nihai"
+    : missingReview.length === EXPERT_REVIEW_ITEMS.length
+      ? "teknik-tamamlandi"
+      : missingReview.length === 0
+        ? "benimsendi"
+        : "kontrol-bekliyor";
 
   return {
     canBeFinal,

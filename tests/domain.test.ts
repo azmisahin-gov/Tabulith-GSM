@@ -30,6 +30,7 @@ describe("Hedef hat tespiti", () => {
     );
     expect(detection.confidence).toBe("yuksek");
     expect(detection.key).toBe("5551110001");
+    expect(detection.e164).toBe("+905551110001");
     expect(detection.coverage).toBe(1);
     expect(detection.basis).toContain("ARAYAN");
   });
@@ -59,8 +60,16 @@ describe("Hedef hat tespiti", () => {
     const { records } = await parseDataset(await buildSmallDataset());
     const fileId = records[0]?.fileId ?? "";
     const updated = applyLineOverride(records, fileId, "905550000000");
-    expect(updated.filter((record) => record.fileId === fileId).every((record) => record.lineKey === "905550000000")).toBe(true);
-    expect(updated.filter((record) => record.fileId !== fileId).every((record) => record.lineKey !== "905550000000")).toBe(true);
+    expect(updated.filter((record) => record.fileId === fileId).every((record) => record.lineKey === "5550000000")).toBe(true);
+    expect(updated.filter((record) => record.fileId !== fileId).every((record) => record.lineKey !== "5550000000")).toBe(true);
+  });
+
+  it("manuel hat girişi normalize edilir ve arayan eşleşmesi korunur", async () => {
+    const { records } = await parseDataset(await buildSmallDataset());
+    const fileId = records[0]?.fileId ?? "";
+    const updated = applyLineOverride(records, fileId, "05551110001");
+    expect(updated.filter((record) => record.fileId === fileId).every((record) => record.lineKey === "5551110001")).toBe(true);
+    expect(updated.filter((record) => record.fileId === fileId).every((record) => record.callerMatchesLine)).toBe(true);
   });
 });
 
@@ -82,6 +91,23 @@ describe("Dosyalar arası olası eşleşme", () => {
     for (const match of investigation.crossFileMatches) {
       expect(match.fileNames.length).toBeGreaterThan(1);
     }
+  });
+
+  it("aynı hattı taşıyan dosyaların her biri ayrı doğrulanır", async () => {
+    const { investigation, files } = await parseDataset(await buildCrossFileDataset(), {
+      confirmations: {},
+    });
+    const key = investigation.lines[0]?.key;
+    expect(key).toBeDefined();
+    const firstOnly = buildLineSummaries(files, investigation.records, {
+      [files[0]!.fileId]: true,
+    });
+    expect(firstOnly.find((line) => line.key === key)?.confirmed).toBe(false);
+    const both = buildLineSummaries(files, investigation.records, {
+      [files[0]!.fileId]: true,
+      [files[1]!.fileId]: true,
+    });
+    expect(both.find((line) => line.key === key)?.confirmed).toBe(true);
   });
 });
 
@@ -244,6 +270,45 @@ describe("Rapor nihailik kuralları", () => {
     expect(finality.canBeFinal).toBe(true);
     expect(finality.statusLabel).toBe("BİLİRKİŞİ RAPORU");
     expect(finality.stage).toBe("nihai");
+  });
+
+  it("başarısız dosya, ölümcül hata veya sıfır kayıt nihailiği engeller", () => {
+    const base = {
+      info: complete,
+      scope: "yeterli" as const,
+      scopeJustification: "Kapsam yeterli.",
+      linesConfirmed: true,
+      review: allReviewed,
+      accounting: healthyAccounting,
+    };
+    expect(evaluateFinality({ ...base, failedFileCount: 1 }).canBeFinal).toBe(false);
+    expect(evaluateFinality({ ...base, fatalErrorCount: 1 }).canBeFinal).toBe(false);
+    expect(evaluateFinality({ ...base, recordCount: 0 }).canBeFinal).toBe(false);
+  });
+
+  it("durum göstergesi onay sayısına göre ilerler", () => {
+    const base = {
+      info: complete,
+      scope: "yeterli" as const,
+      scopeJustification: "Kapsam yeterli.",
+      linesConfirmed: true,
+      accounting: healthyAccounting,
+      recordCount: 1,
+    };
+    expect(evaluateFinality({ ...base, review: EMPTY_EXPERT_REVIEW }).stage).toBe(
+      "teknik-tamamlandi",
+    );
+    expect(
+      evaluateFinality({ ...base, review: { ...EMPTY_EXPERT_REVIEW, filesChecked: true } }).stage,
+    ).toBe("kontrol-bekliyor");
+    expect(evaluateFinality({ ...base, review: allReviewed }).stage).toBe("nihai");
+    expect(
+      evaluateFinality({
+        ...base,
+        info: { ...complete, reportDate: null },
+        review: allReviewed,
+      }).stage,
+    ).toBe("benimsendi");
   });
 
   it("hiçbir onay varsayılan olarak işaretli değildir", () => {

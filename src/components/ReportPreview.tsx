@@ -5,6 +5,7 @@ function PreviewTable(props: { table: ReportTable }): ReactNode {
   const { table } = props;
   return (
     <>
+      {table.caption !== undefined ? <p className="preview__caption">{table.caption}</p> : null}
       <table>
         <thead>
           <tr>
@@ -25,7 +26,6 @@ function PreviewTable(props: { table: ReportTable }): ReactNode {
           ))}
         </tbody>
       </table>
-      {table.caption !== undefined ? <p className="preview__caption">{table.caption}</p> : null}
     </>
   );
 }
@@ -84,7 +84,7 @@ function PreviewBlock(props: { block: Block }): ReactNode {
 }
 
 /**
- * Rapor önizlemesi, PDF/DOCX üretiminde kullanılan modelin aynısını gösterir.
+ * Rapor önizlemesi, DOCX üretiminde kullanılan modelin aynısını gösterir.
  * Ayrı bir metin kopyası tutulmaz; önizleme ile çıktı aynı kaynaktan gelir.
  */
 export function ReportPreview(props: { model: ReportModel }): ReactNode {
@@ -121,6 +121,15 @@ export function ReportPreview(props: { model: ReportModel }): ReactNode {
         </div>
       ) : null}
 
+      <nav className="preview__toc" aria-label="İçindekiler">
+        <strong>İçindekiler</strong>
+        <ol>
+          {model.toc.map((entry) => (
+            <li key={entry.id}>{entry.title}</li>
+          ))}
+        </ol>
+      </nav>
+
       {model.sections.map((section) => (
         <section key={section.id}>
           <h4>{section.title}</h4>
@@ -129,12 +138,6 @@ export function ReportPreview(props: { model: ReportModel }): ReactNode {
           ))}
         </section>
       ))}
-
-      <h4>Ekler</h4>
-      <p className="small muted">
-        Ayrıntılı kayıt dökümü, raporla birlikte ayrı bir elektronik tablo dosyası
-        (Ek_GSM_Kayitlari.xlsx) olarak indirilir.
-      </p>
 
       <h4>Bilirkişi</h4>
       <p>

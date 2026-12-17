@@ -1,5 +1,5 @@
 /**
- * Rapor modeli: PDF, DOCX ve HTML önizlemesi aynı modelden üretilir.
+ * Rapor modeli: DOCX, XLSX ve HTML önizlemesi aynı modelden üretilir.
  *
  * Model yalnız doğrulanmış inceleme verisinden ve bilirkişinin girdiği resmî
  * bilgilerden oluşur; hiçbir alan tahminle doldurulmaz.
@@ -52,7 +52,7 @@ export interface ReportSection {
   blocks: Block[];
 }
 
-/** İçindekiler girdisi; sayfa numarası PDF renderer'ında çözülür. */
+/** İçindekiler girdisi; sayfa numarası DOCX içindekiler alanında çözülür. */
 export interface TocEntry {
   id: string;
   title: string;

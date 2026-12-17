@@ -106,7 +106,11 @@ scope.addEventListener("message", (event: MessageEvent<ParseWorkerRequest>) => {
       void extractMandate(message);
       break;
     case "cancel":
-      controllers.get(message.fileId)?.abort();
+      if (message.fileId === "*") {
+        for (const controller of controllers.values()) controller.abort();
+      } else {
+        controllers.get(message.fileId)?.abort();
+      }
       break;
   }
 });

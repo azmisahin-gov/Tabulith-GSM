@@ -49,8 +49,7 @@ export async function parseDataset(
   });
 
   const confirmations =
-    options.confirmations ??
-    Object.fromEntries(files.map((file) => [file.detection.key ?? "", true]));
+    options.confirmations ?? Object.fromEntries(files.map((file) => [file.fileId, true]));
   investigation.lines = buildLineSummaries(files, investigation.records, confirmations);
   return { investigation, files, records: investigation.records };
 }

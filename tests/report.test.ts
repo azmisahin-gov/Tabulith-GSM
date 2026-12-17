@@ -85,10 +85,6 @@ describe("Rapor modeli ve çıktılar", () => {
     const text = docxText(docx);
 
     for (const term of [
-      "Tabulith",
-      "SDK",
-      "profil",
-      "sözlük",
       "tarayıcı",
       "Web Worker",
       "PDF.js",
@@ -101,6 +97,9 @@ describe("Rapor modeli ve çıktılar", () => {
     ]) {
       expect(text, `Metinde yazılım dili: ${term}`).not.toContain(term);
     }
+    expect(text).toContain("Tabulith SDK");
+    expect(text).toContain("profil sürümü");
+    expect(text).toContain("sözlük sürümü");
     expect(text).toContain("Dökümde kullanılan TİP kodları ve karşılıkları");
     expect(text).toContain("Sesli arama");
   });
@@ -176,12 +175,18 @@ describe("Rapor modeli ve çıktılar", () => {
     expect(sum).toBe(investigation.totals.recordCount);
   });
 
+  it("veri kalitesi bölümü incelemeye ayrılan kayıtların referanslarını taşır", async () => {
+    const { model } = await buildModel();
+    const quality = model.sections.find((section) => section.id === "kalite");
+    expect(JSON.stringify(quality)).toMatch(/R-\d{6}/);
+  });
+
   it("operatör üst yazısı sayı ve tarihiyle, SHA-256 açıklamasıyla yer alır", async () => {
     const { model } = await buildModel();
     const docx = await generateDocx(model);
     const text = docxText(docx);
     expect(text).toContain("Operatör üst yazıları");
-    expect(text).toContain("Üst yazı sayısı");
+    expect(text).toContain("Yazı no.");
     expect(text).toContain("05551110001 numaralı hat ilgili aboneye aittir.");
     expect(text).toContain("teknik bir parmak izidir");
     expect(text).toContain("Değerin aynı olması");
@@ -190,8 +195,8 @@ describe("Rapor modeli ve çıktılar", () => {
   it("görev kapsamı, saat dilimi ve OCR ifadeleri tutarlıdır", async () => {
     const { model } = await buildModel();
     const text = docxText(await generateDocx(model));
-    expect(text).toContain("cevaplanması istenen teknik bir soru bulunmadığından");
-    expect(text).toContain("bu saat dilimi ayrıca doğrulanmamıştır");
+    expect(text).toContain("Görevlendirme metni dışında bir teknik soru oluşturulmamış");
+    expect(text).toContain("ayrıca doğrulanmamıştır");
     // Yapılmayan bir işlem (OCR) raporda anılmaz.
     expect(text).not.toContain("OCR");
     // Grafik değil tablo kullanılır.

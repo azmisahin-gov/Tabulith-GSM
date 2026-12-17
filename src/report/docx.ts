@@ -11,6 +11,7 @@ import {
   ShadingType,
   Table,
   TableCell,
+  TableLayoutType,
   TableOfContents,
   TableRow,
   TextRun,
@@ -92,11 +93,13 @@ function normalizedWidths(columns: readonly TableColumn[]): number[] {
 }
 
 function buildTable(table: ReportTable): Table {
-  // Rapor içindeki bütün tablolar aynı punto ile yazılır (7 pt).
-  const fontSize = ANNEX_SIZE;
+  // Tablo punto ipucu varsa kullanılır; yoksa ek tablosu puntosu (9 pt) geçerlidir.
+  const fontSize =
+    table.fontSize === undefined ? ANNEX_SIZE : Math.max(12, Math.round(table.fontSize * 2));
   const widths = normalizedWidths(table.columns);
   const headerRow = new TableRow({
     tableHeader: true,
+    cantSplit: true,
     children: table.columns.map(
       (column, index) =>
         new TableCell({
@@ -116,6 +119,7 @@ function buildTable(table: ReportTable): Table {
   const rows = table.rows.map(
     (row, rowIndex) =>
       new TableRow({
+        cantSplit: true,
         children: table.columns.map(
           (column, index) =>
             new TableCell({
@@ -133,6 +137,7 @@ function buildTable(table: ReportTable): Table {
 
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
+    layout: TableLayoutType.FIXED,
     rows: [headerRow, ...rows],
     borders: {
       top: { style: BorderStyle.SINGLE, size: 2, color: "C8CDD6" },
@@ -174,7 +179,11 @@ function noteBox(title: string, body: string, tone: "info" | "warning"): Table {
 }
 
 function caption(text: string): Paragraph {
-  return paragraph(text, { bold: true, size: SMALL_SIZE, color: MUTED, spacingAfter: 80 });
+  return new Paragraph({
+    children: [textRun(text, { bold: true, size: SMALL_SIZE, color: MUTED })],
+    spacing: { after: 80 },
+    keepNext: true,
+  });
 }
 
 function sectionHeading(text: string): Paragraph {
@@ -252,7 +261,7 @@ function coverChildren(model: ReportModel): (Paragraph | Table)[] {
     }),
   ];
 
-  const rows = model.cover.fields.map(
+  const rows = model.cover.fields.slice(1).map(
     (field) =>
       new TableRow({
         children: [
@@ -332,7 +341,7 @@ function chartTable(chart: ChartSpec): (Paragraph | Table)[] {
         ...rows,
       ],
     }),
-    paragraph(chart.note ?? "Aynı veri PDF raporunda grafik olarak da gösterilmiştir.", {
+    paragraph(chart.note ?? "Aynı veri tablo olarak gösterilmiştir.", {
       size: 14,
       color: MUTED,
     }),

@@ -1,5 +1,5 @@
 import type { ExportRecord } from "@tabulith/record-schema";
-import { lineKeyOf } from "./keys";
+import { e164OfLineKey, lineKeyOf } from "./keys";
 import type {
   DetectionConfidence,
   GsmRecord,
@@ -84,7 +84,7 @@ export function detectTargetLine(samples: readonly CallerSample[], operator: Ope
   else if (coverage >= 0.8) confidence = "orta";
   else confidence = "dusuk";
 
-  const e164 = /^\d{10,15}$/.test(best.key) ? `+${best.key}` : null;
+  const e164 = e164OfLineKey(best.key);
   const percent = (coverage * 100).toFixed(1).replace(".", ",");
 
   return {
@@ -128,6 +128,7 @@ function emptyAccumulator(display: string, e164: string | null): LineAccumulator
 export function buildLineSummaries(
   files: readonly ParsedFile[],
   records: readonly GsmRecord[],
+  /** Dosya kimliği -> bilirkişi hattı doğruladı mı. */
   confirmations: Readonly<Record<string, boolean>> = {},
 ): LineSummary[] {
   const fileById = new Map(files.map((file) => [file.fileId, file] as const));
@@ -199,7 +200,9 @@ export function buildLineSummaries(
       otherCount: (typeCounts["diger"] ?? 0) + (typeCounts["veri"] ?? 0),
       unknownTypeCount: typeCounts["bilinmiyor"] ?? 0,
       unknownDirectionCount: directionCounts["bilinmiyor"] ?? 0,
-      confirmed: confirmations[key] === true,
+      // Hat, ancak hattı oluşturan bütün dosyalar bilirkişi tarafından
+      // doğrulandığında doğrulanmış sayılır.
+      confirmed: [...group.fileIds].every((fileId) => confirmations[fileId] === true),
       detection,
     });
   }
@@ -220,12 +223,13 @@ export function applyLineOverride(
   fileId: string,
   newKey: string,
 ): GsmRecord[] {
+  const normalized = lineKeyOf(newKey, null) ?? newKey;
   return records.map((record) => {
     if (record.fileId !== fileId) return record;
     return {
       ...record,
-      lineKey: newKey,
-      callerMatchesLine: lineKeyOf(record.callerRaw, record.callerE164) === newKey,
+      lineKey: normalized,
+      callerMatchesLine: lineKeyOf(record.callerRaw, record.callerE164) === normalized,
     };
   });
 }

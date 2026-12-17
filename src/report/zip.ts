@@ -1,8 +1,8 @@
 /**
  * Küçük ZIP yazıcı (sıkıştırmasız / store).
  *
- * Rapor dosyaları (PDF, DOCX, XLSX) zaten kendi içinde sıkıştırılmış olduğundan
- * ek sıkıştırma gerekmez. Tek amaç: kullanıcıya üç dosyayı tek indirmede
+ * Rapor dosyaları (DOCX, XLSX) zaten kendi içinde sıkıştırılmış olduğundan
+ * ek sıkıştırma gerekmez. Tek amaç: kullanıcıya iki dosyayı tek indirmede
  * vermek. Harici bir arşiv kütüphanesi kullanılmaz.
  */
 export interface ZipEntryInput {

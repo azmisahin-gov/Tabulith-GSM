@@ -96,7 +96,12 @@ export function createInvestigation(input: InvestigationInput): Investigation {
     typeCounts.set(record.recordType, (typeCounts.get(record.recordType) ?? 0) + 1);
     directionCounts.set(record.direction, (directionCounts.get(record.direction) ?? 0) + 1);
     if (record.status === "inceleme") reviewCount += 1;
-    if (!record.callerMatchesLine) callerMismatchCount += 1;
+    if (
+      (record.callerRaw !== null || record.callerE164 !== null) &&
+      !record.callerMatchesLine
+    ) {
+      callerMismatchCount += 1;
+    }
     if (record.recordType === "sesli" && record.durationSeconds !== null) {
       totalVoiceSeconds += record.durationSeconds;
     }

@@ -185,15 +185,33 @@ function summarySheet(
   header.eachCell((cell) => styleCell(cell, { bold: true, size: 10 }));
 }
 
+function safeSheetName(raw: string, used: Set<string>): string {
+  const cleaned = raw.replace(/[\\/?*[\]:]/g, "_").replace(/^'+|'+$/g, "").trim() || "Sayfa";
+  const base = cleaned.slice(0, 31);
+  let name = base;
+  let index = 2;
+  while (used.has(name)) {
+    const suffix = ` (${index})`;
+    name = `${base.slice(0, 31 - suffix.length)}${suffix}`;
+    index += 1;
+  }
+  used.add(name);
+  return name;
+}
+
 function fileSheet(
   workbook: ExcelJS.Workbook,
   investigation: Investigation,
   fileId: string,
   legend: Legend,
+  usedSheetNames: Set<string>,
 ): void {
   const file = investigation.files.find((entry) => entry.fileId === fileId);
   const records = investigation.records.filter((record) => record.fileId === fileId);
-  const sheetName = `${investigation.files.findIndex((entry) => entry.fileId === fileId) + 1} - ${file?.fileName ?? fileId}`.slice(0, 31);
+  const sheetName = safeSheetName(
+    `${investigation.files.findIndex((entry) => entry.fileId === fileId) + 1} - ${file?.fileName ?? fileId}`,
+    usedSheetNames,
+  );
   const sheet = workbook.addWorksheet(sheetName, {
     views: [{ state: "frozen", ySplit: HEADER_ROW }],
   });
@@ -298,10 +316,11 @@ export async function generateXlsx(
   const workbook = new ExcelJS.Workbook();
   workbook.creator = model.meta.authorName ?? "";
   const legend = buildLegend(investigation.records);
+  const usedSheetNames = new Set<string>(["Özet", "Veri Kalitesi"]);
 
   summarySheet(workbook, investigation, model, legend);
   for (const file of investigation.files) {
-    fileSheet(workbook, investigation, file.fileId, legend);
+    fileSheet(workbook, investigation, file.fileId, legend, usedSheetNames);
   }
   qualitySheet(workbook, investigation);
 

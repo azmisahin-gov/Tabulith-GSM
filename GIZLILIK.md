@@ -18,7 +18,7 @@ Bu belge, Tabulith GSM uygulamasının hangi veriyi nasıl işlediğini açıkla
 | Çıkarılan GSM kayıtları | Tarayıcı belleği (yalnız oturum süresince) | Hiçbir yere |
 | Görevlendirme yazısı PDF'i (isteğe bağlı) | Tarayıcı belleği, metin çıkarımı | Hiçbir yere |
 | Kullanıcının girdiği künye bilgileri | Tarayıcı belleği | Hiçbir yere |
-| Üretilen PDF/DOCX/XLSX | Tarayıcı belleği, indirme akışı | Kullanıcının cihazı |
+| Üretilen DOCX/XLSX | Tarayıcı belleği, indirme akışı | Kullanıcının cihazı |
 
 Kayıtlar hiçbir günlüğe (console, hata günlüğü, telemetri) yazılmaz. Kaynak kodda `console`
 çağrısı bulunmaz; bu durum otomatik testle denetlenir.
@@ -28,8 +28,7 @@ Kayıtlar hiçbir günlüğe (console, hata günlüğü, telemetri) yazılmaz. K
 Uygulama yalnız kendi origin'indeki statik dosyaları ister:
 
 - Uygulama kabuğu (HTML, JS, CSS, simgeler),
-- PDF ayrıştırma için PDF.js varlıkları (işçi betiği ve standart yazı tipi verileri),
-- PDF raporunda kullanılan yazı tipi dosyaları.
+- PDF ayrıştırma için PDF.js varlıkları (işçi betiği ve standart yazı tipi verileri).
 
 Bu isteklerde dosya içeriği, kayıt, numara veya rapor verisi **gönderilmez**. İstekler
 `GET`'tir ve gövde taşımaz. Harici CDN, harici API, harici yazı tipi sunucusu veya harici
@@ -72,7 +71,8 @@ yalnız tanımlayıcı metinleri gizler:
 
 - görevlendiren merci, dosya numarası, taraf bilgileri, bilirkişi adı ve sicil numarası `…`
   biçiminde gizlenir,
-- telefon numaraları (uzunluk ve ilk dört hane korunur, sıra numarasıyla maskelenir),
+- telefon numaraları (sıra numarasıyla maskelenir; aynı abone numarası farklı yazımlarda da
+  aynı maskeyi alır),
 - dosya adları (`Dosya-1.pdf` …).
 
 Kayıt sayıları, sınıflandırmalar, tarih aralıkları, SHA-256 özetleri, kayıt referansları ve
@@ -93,8 +93,9 @@ kayıt sistemi bu sürümün kapsamı dışındadır.
 
 ## 7. Üçüncü taraf bileşenler
 
-Ayrıştırma Tabulith SDK (Apache-2.0) ile yapılır. PDF okuma PDF.js (Apache-2.0), PDF üretimi
-pdf-lib (MIT), DOCX üretimi docx (MIT), XLSX üretimi @e965/xlsx (Apache-2.0) ile yapılır.
+Ayrıştırma Tabulith SDK (Apache-2.0) ile yapılır. PDF okuma PDF.js (Apache-2.0), DOCX üretimi
+docx (MIT), XLSX üretimi ExcelJS (MIT) ile yapılır. @e965/xlsx (Apache-2.0) yalnız testlerde
+XLSX okuma ve doğrulama için kullanılır.
 Bütün bileşenler derleme sırasında uygulama paketine dahil edilir; çalışma anında harici
 kaynaktan kod yüklenmez.
 

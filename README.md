@@ -20,7 +20,7 @@ içinde yapılır.
    türleri dosyalardan tespit edilir.
 3. **Kayıtları ve bulguları görün** — kayıt tablosu, veri kalitesi göstergeleri ve uyarılar.
 4. **Raporu hazırlayın** — eksik resmî bilgiler formda tamamlanır, görev kapsamı değerlendirilir.
-5. **PDF / DOCX / XLSX indirin** — esas çıktı PDF'tir; eklerinde **bütün kayıtlar** yer alır.
+5. **DOCX + XLSX indirin** — rapor DOCX olarak, **bütün kayıtlar** ise ayrı XLSX dökümünde üretilir.
 
 ## Desteklenen operatör profilleri
 
@@ -75,9 +75,9 @@ parse.worker.ts ── Tabulith SDK adaptörleri (adapter-pdf, adapter-xlsx)
         ▼
 domain/ (saf TypeScript)  hat tespiti · özet · tekrar işaretleme · veri kalitesi
         ▼
-report/model.ts  rapor modeli (PDF, DOCX ve HTML önizlemesi aynı modelden üretilir)
+report/model.ts  rapor modeli (DOCX, XLSX ve HTML önizlemesi aynı modelden üretilir)
         ▼
-report.worker.ts  pdf-lib · docx · SheetJS → indirilebilir dosyalar
+report.worker.ts  docx · ExcelJS → indirilebilir DOCX + XLSX
 ```
 
 - **React + TypeScript + Vite**, PWA (Workbox) ve iki Web Worker.
@@ -93,14 +93,15 @@ report.worker.ts  pdf-lib · docx · SheetJS → indirilebilir dosyalar
 3. İncelenen belgeler (dosya adı, operatör, biçim, boyut, kapsam, hat, kayıt sayısı, SHA-256)
 4. İnceleme yöntemi ve teknik dayanaklar (yardımcı yazılım, profil/sözlük sürümleri, alan
    eşlemesi, saat dilimi kaynağı, kayıtların kanıt değeri sınırları)
-5. Genel inceleme özeti (sayımlar, dönem, yön dağılımı, sınırlı grafikler)
+5. Genel inceleme özeti (sayımlar, dönem, yön dağılımı)
 6. GSM hattı bazında inceleme (her hat ayrı alt bölüm)
 7. Teknik bulgular ve değerlendirme (yalnız doğrulanabilir teknik olgular)
 8. Veri kalitesi ve inceleme sınırları (uyarılar ve kayıt referansları, dosya ve kaynak birimi
    bazında muhasebe, atlama nedenleri, sayım karşılaştırması)
 9. Gerekçeli teknik sonuç
-10. **Ekler** — her hat ve kaynak dosya için ayrıntılı kayıt dökümü (yatay A4, tekrarlanan
-    tablo başlıkları, kayıt referansları, ham kodlar, durum/uyarı, kaynak dosya ve konumu)
+10. **Ekler** — ayrıntılı kayıt dökümünün ayrı XLSX dosyasında sunulduğu açıklaması
+    (her hat ve kaynak dosya için ayrı sayfa, kayıt referansları, ham kodlar, durum/uyarı,
+    kaynak dosya ve konumu)
 
 Her kayda rapor içinde tekil bir referans (`R-000001`) verilir; veri kalitesi bölümündeki
 uyarılar bu referanslarla eşleştirilir.
@@ -111,7 +112,7 @@ boş bırakılır.
 
 ## Raporun niteliği
 
-Nihai PDF/DOCX bir ürün tanıtım belgesi değil, bilirkişinin kendi adına düzenlediği rapordur:
+Nihai DOCX bir ürün tanıtım belgesi değil, bilirkişinin kendi adına düzenlediği rapordur:
 
 - Kapakta yalnız T.C., görevlendiren merci, dosya bilgileri, inceleme konusu, bilirkişi bilgileri
   ve rapor tarihi bulunur. Uygulama adı, sürümü, logosu veya "üretilmiştir" ifadesi kapakta yer
@@ -119,7 +120,7 @@ Nihai PDF/DOCX bir ürün tanıtım belgesi değil, bilirkişinin kendi adına d
 - Yöntem bölümünde kullanılan yardımcı yazılım ve SDK sürümü kısa ve tarafsız biçimde belirtilir;
   "kayıtlar bilirkişi tarafından kontrol edilmiştir" ifadesi yalnız bilirkişi son kontrolü
   tamamlandığında yazılır.
-- PDF/DOCX yazar (author) alanı yalnız nihai raporda bilirkişi adıdır; teknik oluşturucu bilgisi
+- DOCX/XLSX yazar (author) alanı yalnız nihai raporda bilirkişi adıdır; teknik oluşturucu bilgisi
   gerçeğe uygun olarak korunur.
 
 ## Eksik bilgi ve taslak davranışı
@@ -187,11 +188,11 @@ Testler sentetik verilerle çalışır; depoda gerçek operatör kaydı bulunmaz
 - Tekrar işaretleme (silmeden), dosyalar arası olası eşleşme
 - Rapor bölümleri, içindekiler, tablo numaraları, taslak/nihai kuralları, eksik alan ve eksik
   son kontrol davranışı, kapsam gerekçesi zorunluluğu, muhasebe/konum engelleri
-- Kayıt referanslarının PDF ve DOCX metninde eksiksiz bulunması
-- PDF (Türkçe karakter, sayfa numarası, eklerin tamamı), DOCX ve XLSX çıktılarının açılması
+- Kayıt referanslarının XLSX dökümünde eksiksiz bulunması
+- DOCX (Türkçe karakter, içindekiler, tablo numaraları) ve XLSX çıktılarının açılması
 - 1.900 + 5.000 + 300 = 7.200 kayıtlık iş yükü
-- Gizlilik taraması: izleme yok, harici URL yok, günlüğe kayıt verisi yazılmaz, tek `fetch`
-  yalnız aynı origin'deki yazı tipini okur
+- Gizlilik taraması: izleme yok, harici URL yok, günlüğe kayıt verisi yazılmaz, uygulama
+  kodunda ağ isteği yok
 
 ## Bilinen sınırlar
 
@@ -241,7 +242,8 @@ sormadığı soruları üretmez.
 | Tabulith SDK v3.10.0 | Apache-2.0 | Ayrıştırma, profiller, kayıt şeması |
 | PDF.js (`pdfjs-dist`) | Apache-2.0 | PDF metin katmanı (okuma) |
 | `docx` | MIT | DOCX üretimi |
-| `@e965/xlsx` (SheetJS türevi) | Apache-2.0 | XLSX okuma/yazma |
+| `exceljs` | MIT | XLSX üretimi |
+| `@e965/xlsx` (SheetJS türevi) | Apache-2.0 | Testlerde XLSX okuma/doğrulama |
 | React, Vite, Workbox | MIT | Arayüz, derleme, PWA |
 
 Uygulama, Tabulith SDK paketlerini GitHub Release üzerinden alır ve bütünlüğünü doğrular;

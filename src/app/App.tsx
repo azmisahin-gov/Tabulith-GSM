@@ -52,6 +52,10 @@ export default function App(): ReactNode {
   const [mandateBusy, setMandateBusy] = useState(false);
   const mandateInputRef = useRef<HTMLInputElement>(null);
 
+  const failedFileCount = entries.filter((entry) => entry.status === "error").length;
+  const fatalErrorCount =
+    investigation === null ? 0 : investigation.errors.filter((error) => error.fatal).length;
+
   const finality = useMemo(
     () =>
       evaluateFinality({
@@ -64,8 +68,20 @@ export default function App(): ReactNode {
           investigation === null
             ? { accountingOk: true, sourceLocationMissing: 0, issues: [] }
             : accountingHealthOf(investigation),
+        failedFileCount,
+        fatalErrorCount,
+        recordCount: investigation?.totals.recordCount ?? 0,
       }),
-    [info, scope, scopeJustification, allLinesConfirmed, review, investigation],
+    [
+      info,
+      scope,
+      scopeJustification,
+      allLinesConfirmed,
+      review,
+      investigation,
+      failedFileCount,
+      fatalErrorCount,
+    ],
   );
 
   const model = useMemo(() => {
@@ -86,8 +102,18 @@ export default function App(): ReactNode {
         };
       }),
       generatedAt: new Date(),
+      failedFileCount,
     });
-  }, [investigation, info, scope, scopeJustification, allLinesConfirmed, review, letters]);
+  }, [
+    investigation,
+    info,
+    scope,
+    scopeJustification,
+    allLinesConfirmed,
+    review,
+    letters,
+    failedFileCount,
+  ]);
 
   const handleMandateFile = async (file: File): Promise<void> => {
     setMandateBusy(true);
@@ -264,7 +290,9 @@ export default function App(): ReactNode {
                   </div>
                   <div className="stat">
                     <div className="stat__label">3. Raporla</div>
-                    <p className="small">Künyeyi tamamlayıp PDF, DOCX ve XLSX çıktılarını indirin.</p>
+                    <p className="small">
+                      Künyeyi tamamlayıp DOCX raporunu ve XLSX kayıt dökümünü indirin.
+                    </p>
                   </div>
                 </div>
               )}
@@ -461,7 +489,7 @@ export default function App(): ReactNode {
               id="rapor"
               number={7}
               title="Rapor ve indirme"
-              description="PDF esas çıktıdır; ekleri eksiksizdir."
+              description="DOCX raporu ve ayrıntılı XLSX kayıt dökümü birlikte indirilir."
             >
               {model !== null ? (
                 <div className="stack">

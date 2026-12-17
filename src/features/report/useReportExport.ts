@@ -96,6 +96,22 @@ export function useReportExport(): ReportExportApi {
       }
     });
 
+    worker.addEventListener("error", () => {
+      const formats = new Set(pendingRef.current.values());
+      pendingRef.current.clear();
+      setStates((current) => {
+        const next = { ...current };
+        for (const format of formats) {
+          next[format] = {
+            status: "error",
+            stage: "",
+            error: "Rapor işçisi beklenmedik biçimde durdu. Sayfayı yenileyip yeniden deneyin.",
+          };
+        }
+        return next;
+      });
+    });
+
     workerRef.current = worker;
     return () => {
       worker.terminate();

@@ -16,6 +16,17 @@ export function lineKeyOf(raw: string | null, e164: string | null): string | nul
   return digits;
 }
 
+/**
+ * Karşılaştırma anahtarından E.164 biçimi üretir.
+ *
+ * Desteklenen profiller Türkiye numaralarını 10 haneli ulusal biçimde
+ * sakladığı için 10 haneli anahtarlar +90 ile ülke koduna tamamlanır.
+ */
+export function e164OfLineKey(key: string): string | null {
+  if (!/^\d{10,15}$/.test(key)) return null;
+  return key.length === 10 ? `+90${key}` : `+${key}`;
+}
+
 /** Görüntüleme için numarayı kaynaktaki biçimiyle korur; boşsa tire döner. */
 export function displayNumber(raw: string | null, e164: string | null): string {
   if (raw !== null && raw.trim() !== "") return raw.trim();

@@ -15,7 +15,7 @@ export function QualityPanel(props: { investigation: Investigation }): ReactNode
   const missingDate = records.filter((record) => record.localStart === null).length;
   const missingDuration = records.filter((record) => record.durationSeconds === null).length;
   const duplicates = records.filter((record) => record.similarityGroupId !== null).length;
-  const crossFile = investigation.crossFileMatches.length;
+  const crossFile = records.filter((record) => record.crossFileGroupId !== null).length;
   const skipped = investigation.files.reduce((sum, file) => sum + file.manifest.ozet.atlanan_satir_sayisi, 0);
 
   const rows: [string, number, string][] = [

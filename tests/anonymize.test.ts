@@ -18,7 +18,7 @@ const INFO: OfficialInfo = {
   expertTitle: "Telekomünikasyon mühendisi",
   expertRegistryNumber: "12345",
   reportDate: "16.12.2026",
-  mandateText: "GSM kayıtlarının incelenmesi.",
+  mandateText: "A. Yılmaz ve B. Demir arasındaki GSM kayıtlarının incelenmesi.",
 };
 
 const REVIEW: ExpertReview = {
@@ -61,6 +61,7 @@ describe("Anonim değerlendirme nüshası", () => {
     expect(serialized).not.toContain("Ayşe Öztürk");
     expect(serialized).not.toContain("12345");
     expect(serialized).not.toContain("A. Yılmaz");
+    expect(serialized).not.toContain("B. Demir");
     expect(serialized).not.toContain("2026/456");
     for (const file of investigation.files) {
       expect(serialized).not.toContain(file.fileName);
@@ -107,11 +108,11 @@ describe("Anonim değerlendirme nüshası", () => {
     expect(anonymized.model.draft.isDraft).toBe(model.draft.isDraft);
   });
 
-  it("maskelenen numaralar tekil, uzunluğu korunmuş ve tutarlıdır", async () => {
+  it("maskelenen numaralar tekil ve aynı numara için tutarlıdır", async () => {
     const { investigation, anonymized } = await build();
     const masked = anonymized.investigation.records.map((record) => record.callerRaw ?? "");
     const original = investigation.records.map((record) => record.callerRaw ?? "");
-    expect(masked.every((value, index) => value.length === original[index]!.length)).toBe(true);
+    expect(masked.every((value) => /^\d+$/.test(value))).toBe(true);
     expect(new Set(masked).size).toBe(new Set(original).size);
     const pairs = new Map<string, string>();
     for (let index = 0; index < original.length; index += 1) {
