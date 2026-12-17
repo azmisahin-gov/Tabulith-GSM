@@ -323,7 +323,11 @@ export function anonymizeReport(model: ReportModel, investigation: Investigation
               ...block,
               table: {
                 ...block.table,
-                rows: block.table.rows.map((row) => [row[0] ?? WITHHELD, WITHHELD, WITHHELD, WITHHELD]),
+                columns: [
+                  { header: "Dosya", width: 60 },
+                  { header: "Durum", width: 40 },
+                ],
+                rows: block.table.rows.map((row) => [row[0] ?? WITHHELD, "Gizlendi"]),
               },
             };
           }

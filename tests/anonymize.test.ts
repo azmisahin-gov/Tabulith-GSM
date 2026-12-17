@@ -92,6 +92,7 @@ describe("Anonim değerlendirme nüshası", () => {
     const serialized = JSON.stringify(anonymized.model);
     expect(serialized).not.toContain("adına kayıtlıdır");
     expect(serialized).toContain("Operatör üst yazıları");
+    expect(serialized).toContain("Gizlendi");
   });
 
   it("sayımları, bölümleri ve tablo satırlarını birebir korur", async () => {

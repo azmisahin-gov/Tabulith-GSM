@@ -264,7 +264,7 @@ function sectionPlainSummary(context: BuildContext): ReportSection {
     issues.push(`${formatNumber(totals.reviewCount)} kayıt, eksik veya okunamayan alanlar nedeniyle ayrıca incelenmesi gereken kayıtlar arasındadır.`);
   }
   if (totals.duplicateGroupCount > 0) {
-    issues.push(`${formatNumber(totals.duplicateGroupCount)} kayıt grubunda aynı bilgileri taşıyan satırlar bulunmuştur; bu kayıtlar silinmemiş, ayrı satır olarak bırakılmıştır.`);
+    issues.push(`${formatNumber(totals.duplicateGroupCount)} tekrar grubunda aynı bilgileri taşıyan satırlar bulunmuştur; bu kayıtlar silinmemiş, ayrı satır olarak bırakılmıştır.`);
   }
   if (totals.crossFileMatchCount > 0) {
     issues.push(`${formatNumber(totals.crossFileMatchCount)} kayıt grubu birden fazla dosyada aynı bilgilerle yer almaktadır.`);
@@ -852,7 +852,9 @@ function sectionQuality(context: BuildContext): ReportSection {
   const unknownType = records.filter((record) => record.warnings.includes("TYPE_CODE_UNKNOWN")).length;
   const unknownDirection = records.filter((record) => record.direction === "bilinmiyor").length;
   const missingDate = records.filter((record) => record.localStart === null).length;
-  const missingDuration = records.filter((record) => record.durationSeconds === null).length;
+  const missingDuration = records.filter(
+    (record) => record.recordType === "sesli" && record.durationSeconds === null,
+  ).length;
   const missingLocation = records.filter(
     (record) => record.pageNumber === null && record.rowNumber === null,
   ).length;
@@ -867,7 +869,7 @@ function sectionQuality(context: BuildContext): ReportSection {
     ["Yönü belirlenemeyen kayıt", formatNumber(unknownDirection)],
     ["Arayan alanı boş kayıt", formatNumber(missingCaller)],
     ["Tarih veya saat bilgisi eksik kayıt", formatNumber(missingDate)],
-    ["Süre bilgisi bulunmayan kayıt", formatNumber(missingDuration)],
+    ["Sesli aramada süre bilgisi eksik", formatNumber(missingDuration)],
     ["Belgedeki yeri belirlenemeyen kayıt", formatNumber(missingLocation)],
     ["Aynı bilgileri taşıyan kayıt (tekrar)", formatNumber(duplicateRecords)],
     ["Birden fazla dosyada görülen kayıt", formatNumber(crossFile)],
@@ -899,29 +901,6 @@ function sectionQuality(context: BuildContext): ReportSection {
       tone: "warning",
     });
   }
-  const missingDurationTypes = new Map<string, number>();
-  for (const record of records) {
-    if (record.durationSeconds !== null) continue;
-    const label = RECORD_TYPE_LABELS[record.recordType];
-    missingDurationTypes.set(label, (missingDurationTypes.get(label) ?? 0) + 1);
-  }
-  if (missingDurationTypes.size > 0) {
-    const parts = [...missingDurationTypes.entries()]
-      .map(([label, count]) => `${formatNumber(count)} ${label}`)
-      .join(", ");
-    const voiceMissing = records.filter(
-      (record) => record.recordType === "sesli" && record.durationSeconds === null,
-    ).length;
-    blocks.push({
-      kind: "paragraph",
-      text:
-        `Süre alanı boş olan kayıtlar ${parts} türündedir. ` +
-        (voiceMissing === 0
-          ? "Sesli arama kayıtlarında süre alanı eksik kayıt bulunmamaktadır."
-          : `Sesli arama kayıtlarında süre alanı eksik ${formatNumber(voiceMissing)} kayıt bulunmaktadır.`),
-    });
-  }
-
   if (investigation.errors.length > 0) {
     blocks.push({
       kind: "table",
@@ -1010,7 +989,10 @@ function sectionConclusion(context: BuildContext): ReportSection {
   if (totals.unknownTypeCount > 0) {
     typeParts.push(`${formatNumber(totals.unknownTypeCount)} türü belirlenemeyen kayıt`);
   }
-  items.push(`Kayıtlar ${typeParts.join(", ")} kaydından oluşmaktadır.`);
+  const lastTypePart = typeParts.pop() ?? "";
+  items.push(
+    `Kayıtlar ${typeParts.length > 0 ? `${typeParts.join(", ")} ve ` : ""}${lastTypePart} kaydından oluşmaktadır.`,
+  );
   if (totals.reviewCount > 0) {
     items.push(
       `Bölüm 8'de gösterilen ${formatNumber(totals.reviewCount)} kayıt, eksik veya okunamayan alanlar nedeniyle ayrıca incelenmesi gereken kayıtlar arasındadır.`,

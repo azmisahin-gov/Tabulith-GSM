@@ -13,7 +13,9 @@ export function QualityPanel(props: { investigation: Investigation }): ReactNode
   const unknownType = countWithWarning(records, "TYPE_CODE_UNKNOWN");
   const unknownDirection = records.filter((record) => record.direction === "bilinmiyor").length;
   const missingDate = records.filter((record) => record.localStart === null).length;
-  const missingDuration = records.filter((record) => record.durationSeconds === null).length;
+  const missingDuration = records.filter(
+    (record) => record.recordType === "sesli" && record.durationSeconds === null,
+  ).length;
   const duplicates = records.filter((record) => record.similarityGroupId !== null).length;
   const crossFile = records.filter((record) => record.crossFileGroupId !== null).length;
   const skipped = investigation.files.reduce((sum, file) => sum + file.manifest.ozet.atlanan_satir_sayisi, 0);
@@ -22,7 +24,7 @@ export function QualityPanel(props: { investigation: Investigation }): ReactNode
     ["Tanınmayan TİP kodlu kayıt", unknownType, "Sözlükte karşılığı olmayan kodlar tahmin edilmedi."],
     ["Yönü belirlenemeyen kayıt", unknownDirection, "Profil sözlüğü yön bilgisi taşımıyor."],
     ["Tarih veya saat bilgisi eksik", missingDate, "Kaynakta okunamayan tarih alanları."],
-    ["Süre bilgisi olmayan kayıt", missingDuration, "Süre alanı boş veya çözümlenemedi."],
+    ["Sesli aramada süre eksik", missingDuration, "Sesli arama süresi okunamadı."],
     ["Aynı dosyada tekrar/benzerlik", duplicates, "Kayıtlar silinmedi, yalnız işaretlendi."],
     ["Farklı dosyalarda olası eşleşme", crossFile, "Aynı hat ve kayıt bilgileri birden fazla dosyada."],
     ["İşleme alınmayan satır", skipped, "Başlık, altbilgi ve boş satırlar."],

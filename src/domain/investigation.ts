@@ -8,6 +8,11 @@ import type {
   ParsedFile,
 } from "./types";
 
+const INFORMATIONAL_WARNING_CODES = new Set([
+  "TIMEZONE_USER_CONFIRMED",
+  "TIMEZONE_ASSUMED",
+]);
+
 export interface InvestigationInput {
   files: ParsedFile[];
   records: GsmRecord[];
@@ -141,7 +146,9 @@ export function createInvestigation(input: InvestigationInput): Investigation {
     outgoingCount: directionCounts.get("giden") ?? 0,
     redirectedCount: directionCounts.get("yonlendirilen") ?? 0,
     unknownDirectionCount: directionCounts.get("bilinmiyor") ?? 0,
-    warningCount: warnings.reduce((sum, warning) => sum + warning.count, 0),
+    warningCount: warnings
+      .filter((warning) => !INFORMATIONAL_WARNING_CODES.has(warning.code))
+      .reduce((sum, warning) => sum + warning.count, 0),
     blockingWarningCount: reviewCount,
     duplicateGroupCount,
     crossFileMatchCount: matches.length,

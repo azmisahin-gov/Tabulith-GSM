@@ -317,7 +317,9 @@ function summarySheet(
       records.filter((record) => record.warnings.includes("TYPE_CODE_UNKNOWN")).length,
       records.filter((record) => record.direction === "bilinmiyor").length,
       records.filter((record) => record.localStart === null).length,
-      records.filter((record) => record.durationSeconds === null).length,
+      records.filter(
+        (record) => record.recordType === "sesli" && record.durationSeconds === null,
+      ).length,
     ]);
     styleTableRow(row, SUMMARY_COLUMNS);
   }
@@ -473,7 +475,9 @@ function qualitySheet(workbook: ExcelJS.Workbook, investigation: Investigation):
       records.filter((record) => record.warnings.includes("TYPE_CODE_UNKNOWN")).length,
       records.filter((record) => record.direction === "bilinmiyor").length,
       records.filter((record) => record.localStart === null).length,
-      records.filter((record) => record.durationSeconds === null).length,
+      records.filter(
+        (record) => record.recordType === "sesli" && record.durationSeconds === null,
+      ).length,
     ]);
     styleTableRow(row, 6);
   }
