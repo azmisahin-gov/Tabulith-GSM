@@ -7,12 +7,11 @@ import {
   RECORD_TYPE_LABELS,
   formatBytes,
   formatLocalDateTime,
-  formatMonth,
   formatNumber,
   warningMessage,
 } from "../domain/labels";
 import { displayNumber } from "../domain/keys";
-import { durationStats, monthlyBuckets } from "../domain/stats";
+import { durationStats } from "../domain/stats";
 import { evaluateFinality, type Finality } from "../domain/official";
 import type {
   ExpertReview,
@@ -71,7 +70,6 @@ export interface ReportOptions {
   linesConfirmed: boolean;
   review: ExpertReview;
   generatedAt: Date;
-  includeCharts?: boolean;
 }
 
 export interface AccountingHealthInput {
@@ -143,26 +141,6 @@ function twoColumn(context: BuildContext, caption: string, rows: [string, string
   );
 }
 
-function chart(
-  context: BuildContext,
-  title: string,
-  items: { label: string; value: number }[],
-  unit: string,
-  note?: string,
-): Block {
-  context.chartNo += 1;
-  return {
-    kind: "chart",
-    chart: {
-      kind: "bar",
-      title: `Grafik ${context.chartNo} — ${title}`,
-      items,
-      unit,
-      ...(note === undefined ? {} : { note }),
-    },
-  };
-}
-
 function operatorLabel(operators: readonly string[]): string {
   return operators
     .map((operator) => OPERATOR_LABELS[operator as keyof typeof OPERATOR_LABELS] ?? operator)
@@ -215,10 +193,11 @@ function sectionMandate(context: BuildContext): ReportSection {
     {
       kind: "paragraph",
       text:
-        "Bu incelemede, dosyalarda yer alan GSM kayıtları teknik yönden ele alınmıştır. İnceleme; " +
-        "kayıtların sayılması, türlerine ve yönlerine göre sınıflandırılması, tarih aralığının " +
-        "belirlenmesi ve her kaydın belgedeki yerinin (dosya, sayfa, satır) gösterilmesiyle sınırlıdır. " +
-        "Belgede yer almayan bilgi eklenmemiş, kayıtların içeriği yorumlanmamıştır.",
+        "Görevlendirme yazısında belirtilen inceleme konusu kapsamında, mevcut belgeler üzerinden GSM " +
+        "kayıtlarının teknik envanteri ve dökümü hazırlanmıştır. İnceleme; belgelerde yer alan kayıtların " +
+        "sayılması, sınıflandırılması, tarih aralığının belirlenmesi ve kaynak konumlarının gösterilmesiyle " +
+        "sınırlandırılmıştır. Görevlendirme metninde ayrıca cevaplanması istenen teknik bir soru " +
+        "bulunmadığından, bu kapsam dışında değerlendirme yapılmamıştır.",
     },
     {
       kind: "list",
@@ -375,10 +354,24 @@ function sectionDocuments(context: BuildContext): ReportSection {
 
   if (options.info.operatorLetter !== null && options.info.operatorLetter.trim() !== "") {
     blocks.push({
-      kind: "note",
-      title: "Operatör üst yazısı",
-      text: options.info.operatorLetter,
-      tone: "info",
+      kind: "table",
+      table: table(
+        context,
+        "Operatör üst yazısı",
+        [
+          { header: "Üst yazı sayısı", width: 22 },
+          { header: "Tarih", width: 20 },
+          { header: "Abonelik bildirimi", width: 58 },
+        ],
+        [
+          [
+            valueOrMissing(options.info.operatorLetterNumber, "—"),
+            valueOrMissing(options.info.operatorLetterDate, "—"),
+            options.info.operatorLetter,
+          ],
+        ],
+        { fontSize: 7.8 },
+      ),
     });
   }
 
@@ -438,9 +431,22 @@ function codeTableRows(investigation: Investigation): string[][] {
     const profile = profileFor(file.profileId);
     if (profile !== null) profiles.set(profile.id, profile);
   }
+  const seenCodes = new Map<string, Set<string>>();
+  for (const record of investigation.records) {
+    if (record.rawTypeCode === null || record.rawTypeCode === "") continue;
+    const file = investigation.files.find((entry) => entry.fileId === record.fileId);
+    const profile = file === undefined ? null : profileFor(file.profileId);
+    if (profile === null) continue;
+    const codes = seenCodes.get(profile.id) ?? new Set<string>();
+    codes.add(record.rawTypeCode);
+    seenCodes.set(profile.id, codes);
+  }
+
   const rows: string[][] = [];
   for (const profile of profiles.values()) {
+    const codes = seenCodes.get(profile.id) ?? new Set<string>();
     for (const entry of profile.dictionary.entries) {
+      if (!codes.has(entry.rawCode)) continue;
       rows.push([
         profile.organizationLabel.split(" ")[0] ?? profile.id,
         entry.rawCode,
@@ -478,11 +484,14 @@ function sectionMethod(context: BuildContext): ReportSection {
           "Her belgedeki tablo satırları, sütun başlıklarına göre ayrıştırılmış ve her satır ayrı kayıt olarak düzenlenmiştir.",
           "Her kaydın belgedeki yeri (dosya adı, PDF sayfası ve satır sırası veya elektronik tablodaki çalışma sayfası ve satır numarası) kayıtla birlikte tutulmuştur.",
           "Elektronik tablo dosyalarında hücrelerde yazılı değerler esas alınmış; formüller hesaplanmamıştır.",
-          ocrFiles.length === 0
-            ? "Belgeler metin hâlinde olduğundan ayrıca karakter tanıma (OCR) işlemi uygulanmamıştır."
-            : `Metin katmanı yetersiz olan ${ocrFiles.length} belgede karakter tanıma (OCR) kullanılmış; bu belgelerden çıkan kayıtlar ayrıca incelenmiştir.`,
+          ...(ocrFiles.length > 0
+            ? [
+                `Metin katmanı yetersiz olan ${ocrFiles.length} belgede karakter tanıma (OCR) kullanılmış; bu belgelerden çıkan kayıtlar ayrıca incelenmiştir.`,
+              ]
+            : []),
           "Kayıt türü ve yönü, operatörün dökümde kullandığı TİP kodlarına göre, aşağıdaki tabloda gösterilen karşılıklarla belirlenmiştir. Tabloda karşılığı bulunmayan kodlar tahmin edilmemiş, 'belirlenemedi' olarak bırakılmıştır.",
-          "Tarih ve saat, belgede yazıldığı biçimiyle alınmıştır. Turkcell dökümünde saat dilimi Europe/Istanbul olarak belirtilmiştir. Vodafone dökümünde saat dilimi satırı bulunmadığından, dökümün Türkiye'de düzenlenmiş olması nedeniyle tarih ve saatler Türkiye saati (UTC+03:00) kabul edilmiştir.",
+          "PDF dökümlerinde satırlar, sütun başlıkları ve sütun konumları esas alınarak ayrıştırılmış; her satır ayrı kayıt olarak düzenlenmiştir.",
+          "Tarih ve saat, belgede yazıldığı biçimiyle alınmıştır. Turkcell dökümünde saat dilimi Europe/Istanbul olarak belirtilmiştir. Vodafone dökümünde saat dilimi satırı bulunmadığından tarih ve saatler Türkiye saati (UTC+03:00) esas alınarak gösterilmiş; bu saat dilimi ayrıca doğrulanmamıştır.",
           "Süreler, belgede yazılı değere göre saniye olarak alınmıştır.",
           "Telefon numaraları belgede yazdığı biçimiyle gösterilmiştir; numaraların başına ülke kodu eklenmemiş, başındaki sıfırlar kaldırılmamıştır.",
         ],
@@ -513,35 +522,8 @@ function sectionMethod(context: BuildContext): ReportSection {
   };
 }
 
-function typeDistribution(investigation: Investigation): { label: string; value: number }[] {
-  const counts = new Map<string, number>();
-  for (const record of investigation.records) {
-    counts.set(record.recordType, (counts.get(record.recordType) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .sort((left, right) => right[1] - left[1])
-    .map(([type, value]) => ({
-      label: RECORD_TYPE_LABELS[type as keyof typeof RECORD_TYPE_LABELS] ?? type,
-      value,
-    }));
-}
-
-function directionDistribution(investigation: Investigation): { label: string; value: number }[] {
-  const counts = new Map<string, number>();
-  for (const record of investigation.records) {
-    if (record.direction === "bilinmiyor" || record.direction === "uygulanamaz") continue;
-    counts.set(record.direction, (counts.get(record.direction) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .sort((left, right) => right[1] - left[1])
-    .map(([direction, value]) => ({
-      label: DIRECTION_LABELS[direction as keyof typeof DIRECTION_LABELS] ?? direction,
-      value,
-    }));
-}
-
 function sectionOverview(context: BuildContext): ReportSection {
-  const { investigation, options } = context;
+  const { investigation } = context;
   const { totals } = investigation;
   const rows: [string, string][] = [
     ["Toplam dosya sayısı", formatNumber(totals.fileCount)],
@@ -578,47 +560,6 @@ function sectionOverview(context: BuildContext): ReportSection {
     },
     { kind: "table", table: twoColumn(context, "Genel inceleme özeti", rows) },
   ];
-
-  if (options.includeCharts !== false) {
-    blocks.push(
-      chart(
-        context,
-        "Hat bazında kayıt sayıları",
-        investigation.lines.map((line) => ({
-          label: displayNumber(line.display, line.e164),
-          value: line.recordCount,
-        })),
-        "kayıt",
-      ),
-      chart(context, "Kayıt türlerine göre dağılım", typeDistribution(investigation), "kayıt"),
-    );
-    const directionItems = directionDistribution(investigation);
-    if (directionItems.length > 0) {
-      blocks.push(
-        chart(
-          context,
-          "Yönü belirlenen kayıtların dağılımı",
-          directionItems,
-          "kayıt",
-          "Yalnızca yönü belirlenebilen kayıtlar gösterilmiştir.",
-        ),
-      );
-    }
-    const monthly = monthlyBuckets(investigation.records);
-    if (monthly.buckets.length > 1) {
-      blocks.push(
-        chart(
-          context,
-          "Aylara göre kayıt yoğunluğu",
-          monthly.buckets.map((bucket) => ({ label: formatMonth(bucket.key), value: bucket.count })),
-          "kayıt",
-          monthly.undated > 0
-            ? `Tarihi okunamayan ${formatNumber(monthly.undated)} kayıt grafiğe dahil edilmemiştir.`
-            : undefined,
-        ),
-      );
-    }
-  }
 
   return { id: "genel-ozet", title: "5. Genel inceleme özeti", blocks };
 }
@@ -862,6 +803,29 @@ function sectionQuality(context: BuildContext): ReportSection {
       tone: "warning",
     });
   }
+  const missingDurationTypes = new Map<string, number>();
+  for (const record of records) {
+    if (record.durationSeconds !== null) continue;
+    const label = RECORD_TYPE_LABELS[record.recordType];
+    missingDurationTypes.set(label, (missingDurationTypes.get(label) ?? 0) + 1);
+  }
+  if (missingDurationTypes.size > 0) {
+    const parts = [...missingDurationTypes.entries()]
+      .map(([label, count]) => `${formatNumber(count)} ${label}`)
+      .join(", ");
+    const voiceMissing = records.filter(
+      (record) => record.recordType === "sesli" && record.durationSeconds === null,
+    ).length;
+    blocks.push({
+      kind: "paragraph",
+      text:
+        `Süre alanı boş olan kayıtlar ${parts} türündedir. ` +
+        (voiceMissing === 0
+          ? "Sesli arama kayıtlarında süre alanı eksik kayıt bulunmamaktadır."
+          : `Sesli arama kayıtlarında süre alanı eksik ${formatNumber(voiceMissing)} kayıt bulunmaktadır.`),
+    });
+  }
+
   if (investigation.errors.length > 0) {
     blocks.push({
       kind: "table",

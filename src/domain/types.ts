@@ -327,6 +327,10 @@ export interface OfficialInfo {
   mandateText: string | null;
   /** Operatör üst yazısındaki abonelik bildirimi (isteğe bağlı, aynen aktarılır). */
   operatorLetter: string | null;
+  /** Operatör üst yazısının sayısı (isteğe bağlı). */
+  operatorLetterNumber: string | null;
+  /** Operatör üst yazısının tarihi (isteğe bağlı). */
+  operatorLetterDate: string | null;
 }
 
 export interface MandateExtraction {
@@ -347,6 +351,8 @@ export const EMPTY_OFFICIAL_INFO: OfficialInfo = {
   reportDate: null,
   mandateText: null,
   operatorLetter: null,
+  operatorLetterNumber: null,
+  operatorLetterDate: null,
 };
 
 export interface OfficialInfoFieldDefinition {
@@ -406,10 +412,22 @@ export const OFFICIAL_INFO_FIELDS: readonly OfficialInfoFieldDefinition[] = [
     multiline: true,
   },
   {
-    key: "operatorLetter",
-    label: "Operatör üst yazısı bilgileri (isteğe bağlı)",
+    key: "operatorLetterNumber",
+    label: "Operatör üst yazısı sayısı (isteğe bağlı)",
     required: false,
-    hint: "Operatörün üst yazısındaki sayı/abonelik bildirimi. Boş bırakılabilir; yazılan metin rapora aynen aktarılır.",
+    hint: "Üst yazının sayı numarası.",
+  },
+  {
+    key: "operatorLetterDate",
+    label: "Operatör üst yazısı tarihi (isteğe bağlı)",
+    required: false,
+    hint: "Üst yazının tarihi (gg.aa.yyyy).",
+  },
+  {
+    key: "operatorLetter",
+    label: "Operatör üst yazısı bildirimi (isteğe bağlı)",
+    required: false,
+    hint: "Üst yazıdaki abonelik bildirimi; rapora aynen aktarılır.",
     multiline: true,
   },
 ];

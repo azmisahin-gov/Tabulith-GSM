@@ -99,6 +99,9 @@ export interface ReportModel {
 
 export const MISSING_MARK = "[EKSİK — doldurulmalıdır]";
 
-export function valueOrMissing(value: string | null, missingMark = MISSING_MARK): string {
-  return value === null || value.trim() === "" ? missingMark : value.trim();
+export function valueOrMissing(
+  value: string | null | undefined,
+  missingMark = MISSING_MARK,
+): string {
+  return value === null || value === undefined || value.trim() === "" ? missingMark : value.trim();
 }

@@ -255,11 +255,21 @@ export function anonymizeReport(model: ReportModel, investigation: Investigation
       if (section.id !== "belgeler") return section;
       return {
         ...section,
-        blocks: section.blocks.map((block) =>
-          block.kind === "note" && block.title === "Operatör üst yazısı"
-            ? { ...block, text: WITHHELD }
-            : block,
-        ),
+        blocks: section.blocks.map((block) => {
+          if (block.kind === "note" && block.title === "Operatör üst yazısı") {
+            return { ...block, text: WITHHELD };
+          }
+          if (block.kind === "table" && block.table.caption?.includes("Operatör üst yazısı") === true) {
+            return {
+              ...block,
+              table: {
+                ...block.table,
+                rows: block.table.rows.map((row) => row.map(() => WITHHELD)),
+              },
+            };
+          }
+          return block;
+        }),
       };
     }),
     signature: {

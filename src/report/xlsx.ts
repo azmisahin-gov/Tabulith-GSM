@@ -21,10 +21,11 @@ const HEADERS = [
   "Aranan",
   "Süre (sn)",
   "Belgedeki yeri",
+  "Tekrar grubu",
   "Açıklama",
 ] as const;
 
-const COLUMN_WIDTHS = [12, 15, 20, 13, 9, 14, 16, 16, 10, 18, 46];
+const COLUMN_WIDTHS = [12, 15, 20, 13, 9, 14, 16, 16, 10, 18, 12, 44];
 
 function sourceLocation(record: GsmRecord): string {
   if (record.pageNumber !== null) {
@@ -39,9 +40,27 @@ function sourceLocation(record: GsmRecord): string {
   return "Belirtilmemiş";
 }
 
+/**
+ * Kayıt bazında gösterilecek açıklama.
+ *
+ * Saat dilimi gibi tüm dosyayı ilgilendiren bilgi her satıra yazılmaz; sayfa
+ * başındaki bilgi satırında bir kez gösterilir.
+ */
+const SHEET_LEVEL_WARNINGS = new Set(["TIMEZONE_USER_CONFIRMED", "TIMEZONE_ASSUMED"]);
+
 function noteOf(record: GsmRecord): string {
-  if (record.warnings.length === 0) return "";
-  return record.warnings.map((code) => warningMessage(code)).join(" | ");
+  const codes = record.warnings.filter((code) => !SHEET_LEVEL_WARNINGS.has(code));
+  if (codes.length === 0) return "";
+  return codes.map((code) => warningMessage(code)).join(" | ");
+}
+
+function timezoneNoteOf(records: readonly GsmRecord[]): string | null {
+  const hasTimezoneWarning = records.some((record) =>
+    record.warnings.some((code) => SHEET_LEVEL_WARNINGS.has(code)),
+  );
+  return hasTimezoneWarning
+    ? "Saat dilimi kaynakta belirtilmemiştir; tarih ve saatler Türkiye saati (UTC+03:00) esas alınarak gösterilmiştir. Saat dilimi ayrıca doğrulanmamıştır."
+    : null;
 }
 
 function rowOf(record: GsmRecord, lineLabel: string): (string | number)[] {
@@ -56,6 +75,7 @@ function rowOf(record: GsmRecord, lineLabel: string): (string | number)[] {
     record.calleeRaw ?? record.calleeE164 ?? "",
     record.durationSeconds === null ? "" : record.durationSeconds,
     sourceLocation(record),
+    record.similarityGroupId ?? "",
     noteOf(record),
   ];
 }
@@ -156,14 +176,15 @@ function fileSheet(
       `${formatLocalDateTime(file?.firstRecordAt ?? null) ?? "—"} — ${formatLocalDateTime(file?.lastRecordAt ?? null) ?? "—"}`,
     ],
     ["Kayıt sayısı", records.length],
-    [],
-    [...HEADERS],
   ];
+  const timezoneNote = timezoneNoteOf(records);
+  if (timezoneNote !== null) rows.push(["Saat dilimi", timezoneNote]);
+  rows.push([], [...HEADERS]);
   for (const record of records) rows.push(rowOf(record, lineLabelOf(record)));
 
   const sheet = utils.aoa_to_sheet(rows);
   applyWidths(sheet, COLUMN_WIDTHS);
-  const firstDataRow = 8;
+  const firstDataRow = rows.length;
   if (records.length > 0) {
     sheet["!autofilter"] = {
       ref: `A${firstDataRow}:${utils.encode_col(HEADERS.length - 1)}${firstDataRow + records.length - 1}`,

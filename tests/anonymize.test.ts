@@ -20,6 +20,8 @@ const INFO: OfficialInfo = {
   reportDate: "16.12.2026",
   mandateText: "GSM kayıtlarının incelenmesi.",
   operatorLetter: "Sayı: 2026/456 — 05551110001 numaralı hat A. Yılmaz adına kayıtlıdır.",
+  operatorLetterNumber: "2026/456",
+  operatorLetterDate: "10.12.2026",
 };
 
 const REVIEW: ExpertReview = {

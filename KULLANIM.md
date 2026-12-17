@@ -163,13 +163,16 @@ kilitlenmez.
 ### Anonim değerlendirme nüshası
 
 Raporu bir dış değerlendirme sistemine veya uzmana vermek isterseniz **"Anonim nüshayı indir"**
-düğmesini kullanın. Bu nüshada:
+düğmesini kullanın. Telefon numaraları asıl raporda tam olarak kalır; mahkemeye sunulan raporda
+numaralar delilin kendisidir ve kayıtla birebir eşleşmelidir. Anonim nüshada maskelenir.
+Bu nüshada:
 
 - görevlendiren merci `… Cumhuriyet Başsavcılığı`, dosya numarası `2026/…`, taraf bilgileri,
   bilirkişi adı ve sicil numarası `…` olur;
 - telefon numaraları uzunluğu korunarak maskelenir (`05551110001` → `05550000001`); aynı numara
   her yerde aynı maskeyi alır;
 - dosya adları `Dosya-1.pdf`, `Dosya-2.xlsx` biçimine döner;
+- operatör üst yazısının sayısı, tarihi ve abonelik bildirimi gizlenir;
 - **kayıt sayıları, tür/yön dağılımı, tarihler, süreler, SHA-256 özetleri, kayıt referansları ve
   ek tablolarının yapısı birebir korunur.**
 

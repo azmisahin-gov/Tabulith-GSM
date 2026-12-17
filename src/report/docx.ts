@@ -20,9 +20,12 @@ import {
 } from "docx";
 import type { ChartSpec, ReportModel, ReportTable, TableColumn } from "./types";
 
-const BODY_SIZE = 19; // yarım punto: 9,5 pt
-const SMALL_SIZE = 16;
-const ANNEX_SIZE = 14;
+// Resmî yazışma biçimi: Times New Roman 12 punto, 1,5 satır aralığı.
+const BODY_SIZE = 24; // yarım punto: 12 pt
+const SMALL_SIZE = 20; // 10 pt
+const ANNEX_SIZE = 18; // 9 pt
+const FONT = "Times New Roman";
+const LINE_SPACING = 360; // 1,5 satır
 
 const ACCENT = "12224A";
 const MUTED = "5A6473";
@@ -40,7 +43,7 @@ function textRun(
     bold: options.bold ?? false,
     italics: options.italics ?? false,
     size: options.size ?? BODY_SIZE,
-    font: "Arial",
+    font: FONT,
     ...(options.color === undefined ? {} : { color: options.color }),
   });
 }
@@ -58,8 +61,8 @@ function paragraph(
 ): Paragraph {
   return new Paragraph({
     children: [textRun(text, options)],
-    spacing: { after: options.spacingAfter ?? 120 },
-    ...(options.alignment === undefined ? {} : { alignment: options.alignment }),
+    spacing: { after: options.spacingAfter ?? 120, line: LINE_SPACING },
+    alignment: options.alignment ?? AlignmentType.JUSTIFIED,
     ...(options.heading === undefined ? {} : { heading: options.heading }),
   });
 }
@@ -176,7 +179,7 @@ function caption(text: string): Paragraph {
 
 function sectionHeading(text: string): Paragraph {
   return new Paragraph({
-    children: [textRun(text, { bold: true, size: 26, color: ACCENT })],
+    children: [textRun(text, { bold: true, size: 28, color: ACCENT })],
     heading: HeadingLevel.HEADING_1,
     spacing: { before: 240, after: 120 },
     pageBreakBefore: true,
@@ -186,7 +189,7 @@ function sectionHeading(text: string): Paragraph {
 
 function subHeading(text: string, pageBreak = false): Paragraph {
   return new Paragraph({
-    children: [textRun(text, { bold: true, size: 22, color: ACCENT })],
+    children: [textRun(text, { bold: true, size: 24, color: ACCENT })],
     heading: HeadingLevel.HEADING_2,
     spacing: { before: 180, after: 80 },
     ...(pageBreak ? { pageBreakBefore: true } : {}),
@@ -213,9 +216,9 @@ function headerFooter(model: ReportModel): { header: Header; footer: Footer } {
         alignment: AlignmentType.CENTER,
         children: [
           textRun(`Dosya: ${model.meta.caseNumberLabel}   |   Sayfa `, { size: 14, color: MUTED }),
-          new TextRun({ children: [PageNumber.CURRENT], size: 14, font: "Arial", color: MUTED }),
+          new TextRun({ children: [PageNumber.CURRENT], size: 16, font: FONT, color: MUTED }),
           textRun(" / ", { size: 14, color: MUTED }),
-          new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 14, font: "Arial", color: MUTED }),
+          new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, font: FONT, color: MUTED }),
         ],
       }),
     ],
@@ -429,7 +432,11 @@ export async function generateDocx(model: ReportModel): Promise<Uint8Array> {
 
   const sections: ISectionOptions[] = [
     {
-      properties: { page: { margin: { top: 1000, bottom: 900, left: 1000, right: 1000 } } },
+      properties: {
+        page: {
+          margin: { top: 1417, bottom: 1417, left: 1417, right: 1417 },
+        },
+      },
       headers: { default: header },
       footers: { default: footer },
       children: mainChildren,
@@ -446,8 +453,8 @@ export async function generateDocx(model: ReportModel): Promise<Uint8Array> {
     styles: {
       default: {
         document: {
-          run: { font: "Arial", size: BODY_SIZE },
-          paragraph: { spacing: { line: 264, after: 100 } },
+          run: { font: FONT, size: BODY_SIZE },
+          paragraph: { spacing: { line: LINE_SPACING, after: 120 } },
         },
       },
     },

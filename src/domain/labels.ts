@@ -36,18 +36,44 @@ export const QUALITY_LABELS: Record<string, string> = {
   inceleme: "İnceleme",
 };
 
+/**
+ * Raporda kullanılan Türkçe açıklamalar.
+ *
+ * Bazı kodların SDK açıklaması teknik bir varsayımı (ör. "kullanıcı teyidi")
+ * anlatır. Rapor ve döküm aynı olguyu aynı sözcüklerle anlatmalıdır; bu nedenle
+ * bu kodlar için rapor dili kullanılır.
+ */
+const WARNING_OVERRIDES: Record<string, string> = {
+  TIMEZONE_USER_CONFIRMED:
+    "Saat dilimi kaynakta belirtilmemiştir; tarih ve saatler Türkiye saati (UTC+03:00) esas alınarak gösterilmiştir. Saat dilimi ayrıca doğrulanmamıştır.",
+  TIMEZONE_ASSUMED:
+    "Saat dilimi kaynakta belirtilmemiştir; tarih ve saatler Türkiye saati (UTC+03:00) esas alınarak gösterilmiştir. Saat dilimi ayrıca doğrulanmamıştır.",
+  PHONE_INTERNATIONAL:
+    "Numara uluslararası biçimde (00/+ ile) yazılmıştır; ham değer korunmuştur.",
+  PHONE_SERVICE_NUMBER:
+    "Numara 444/850 servis numarasıdır; abone hattı değildir, ham değer korunmuştur.",
+  PHONE_SHORT_CODE: "Kısa numara (servis kodu); abone hattı olarak yorumlanmamıştır.",
+  DUPLICATE_ROW:
+    "Aynı bilgileri taşıyan satır dosyada birden fazla kez yer almaktadır; kayıt silinmemiş, ayrı satır olarak bırakılmıştır.",
+  TYPE_CODE_UNKNOWN: "TİP kodu, dökümde tanımlı kodlar arasında yer almamaktadır.",
+  DIRECTION_CODE_UNKNOWN: "Yön, kullanılan kod karşılıklarına göre belirlenememiştir.",
+};
+
 const WARNING_MESSAGES = new Map<string, string>();
 
-/** SDK'nın uyarı kataloğundaki Türkçe açıklamayı döndürür. */
+/** Uyarı kodunun rapor dilindeki Türkçe açıklaması. */
 export function warningMessage(code: string): string {
   const cached = WARNING_MESSAGES.get(code);
   if (cached !== undefined) return cached;
-  let message = code;
-  try {
-    const described = describeWarning(code);
-    if (described.message !== "") message = described.message;
-  } catch {
-    message = code;
+  const override = WARNING_OVERRIDES[code];
+  let message = override ?? code;
+  if (override === undefined) {
+    try {
+      const described = describeWarning(code);
+      if (described.message !== "") message = described.message;
+    } catch {
+      message = code;
+    }
   }
   WARNING_MESSAGES.set(code, message);
   return message;

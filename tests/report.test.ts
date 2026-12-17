@@ -20,6 +20,8 @@ const COMPLETE_INFO: OfficialInfo = {
   reportDate: "16.12.2026",
   mandateText: "GSM kayıtlarının incelenmesi.",
   operatorLetter: "Sayı: 2026/456 — 05551110001 numaralı hat ilgili aboneye aittir.",
+  operatorLetterNumber: "2026/456",
+  operatorLetterDate: "10.12.2026",
 };
 
 const COMPLETE_REVIEW: ExpertReview = {
@@ -169,14 +171,40 @@ describe("Rapor modeli ve çıktılar", () => {
     expect(sum).toBe(investigation.totals.recordCount);
   });
 
-  it("operatör üst yazısı ve SHA-256 açıklaması raporda yer alır", async () => {
+  it("operatör üst yazısı sayı ve tarihiyle, SHA-256 açıklamasıyla yer alır", async () => {
     const { model } = await buildModel();
     const docx = await generateDocx(model);
     const text = docxText(docx);
     expect(text).toContain("Operatör üst yazısı");
+    expect(text).toContain("Üst yazı sayısı");
     expect(text).toContain("05551110001 numaralı hat ilgili aboneye aittir.");
     expect(text).toContain("teknik bir parmak izidir");
     expect(text).toContain("Değerin aynı olması");
+  });
+
+  it("görev kapsamı, saat dilimi ve OCR ifadeleri tutarlıdır", async () => {
+    const { model } = await buildModel();
+    const text = docxText(await generateDocx(model));
+    expect(text).toContain("cevaplanması istenen teknik bir soru bulunmadığından");
+    expect(text).toContain("bu saat dilimi ayrıca doğrulanmamıştır");
+    // Yapılmayan bir işlem (OCR) raporda anılmaz.
+    expect(text).not.toContain("OCR");
+    // Grafik değil tablo kullanılır.
+    expect(text).not.toContain("Grafik");
+  });
+
+  it("TİP tablosu yalnız kayıtlarda görülen kodları içerir", async () => {
+    const { model } = await buildModel();
+    const text = docxText(await generateDocx(model));
+    const tableStart = text.indexOf("Dökümde kullanılan TİP kodları");
+    const tableText = text.slice(tableStart, tableStart + 4000);
+    expect(tableText).toContain("14");
+    expect(tableText).toContain("18");
+    expect(tableText).toContain("01");
+    expect(tableText).toContain("31");
+    // Kayıtlarda görülmeyen kodlar tabloya yazılmaz.
+    expect(tableText).not.toContain("138");
+    expect(tableText).not.toContain("Rumara");
   });
 
   it("XLSX dökümü dosya bazlı sayfalar ve sade sütunlarla üretilir", async () => {
@@ -203,6 +231,7 @@ describe("Rapor modeli ve çıktılar", () => {
       "Aranan",
       "Süre (sn)",
       "Belgedeki yeri",
+      "Tekrar grubu",
       "Açıklama",
     ]);
     const data = rows.slice(7);

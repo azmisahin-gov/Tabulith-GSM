@@ -19,6 +19,8 @@ const INFO: OfficialInfo = {
   reportDate: "16.12.2026",
   mandateText: "GSM kayıtlarının incelenmesi.",
   operatorLetter: null,
+  operatorLetterNumber: null,
+  operatorLetterDate: null,
 };
 
 const REVIEW: ExpertReview = {
