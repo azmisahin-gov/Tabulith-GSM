@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { detectTargetLine, applyLineOverride, buildLineSummaries } from "../src/domain/lines";
+import { lineKeyOf } from "../src/domain/keys";
 import { markCrossFileMatches } from "../src/domain/records";
 import { extractMandateSuggestions } from "../src/domain/mandate";
 import { evaluateFinality, missingOfficialFields } from "../src/domain/official";
@@ -7,6 +8,16 @@ import { buildCrossFileDataset, buildSmallDataset } from "./fixtures/dataset";
 import { parseDataset } from "./helpers/parse";
 import type { GsmRecord, OfficialInfo, ParsedFile } from "../src/domain/types";
 import { EMPTY_EXPERT_REVIEW, EMPTY_OFFICIAL_INFO } from "../src/domain/types";
+
+describe("Numara biçimi ve hat eşleşmesi", () => {
+  it("farklı yazılan aynı numara tek anahtara indirgenir", () => {
+    expect(lineKeyOf("05322000185", null)).toBe("5322000185");
+    expect(lineKeyOf("5322000185", null)).toBe("5322000185");
+    expect(lineKeyOf("+905322000185", null)).toBe("5322000185");
+    expect(lineKeyOf("0532 200 01 85", null)).toBe("5322000185");
+    expect(lineKeyOf(null, "+905322000185")).toBe("5322000185");
+  });
+});
 
 describe("Hedef hat tespiti", () => {
   it("tüm kayıtlarda aynı arayan varsa yüksek güven verir", () => {
