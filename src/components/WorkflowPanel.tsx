@@ -252,9 +252,9 @@ export function WorkflowPanel(props: {
       <div className="workflow-actions">
         <a
           className="button button--secondary button--small"
-          href={entries.length === 0 ? "#gizlilik" : finality.canBeFinal ? "#bilgiler" : "#rapor"}
+          href={investigation === null ? "#gizlilik" : finality.canBeFinal ? "#bilgiler" : "#rapor"}
         >
-          {entries.length === 0
+          {investigation === null
             ? "Gizlilik"
             : finality.canBeFinal
               ? "Künyeyi gözden geçir"
@@ -262,9 +262,11 @@ export function WorkflowPanel(props: {
         </a>
         <a
           className="button button--primary button--small"
-          href={entries.length === 0 ? "#dosyalar" : finality.canBeFinal ? "#rapor" : "#bilgiler"}
+          href={
+            investigation === null ? "#dosyalar" : finality.canBeFinal ? "#rapor" : "#bilgiler"
+          }
         >
-          {entries.length === 0
+          {investigation === null
             ? "Dosya ekle"
             : finality.canBeFinal
               ? "Raporu indir"
