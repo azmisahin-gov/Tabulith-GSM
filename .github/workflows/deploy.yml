@@ -60,7 +60,7 @@ jobs:
 
       - name: Proje yolu için derle
         env:
-          VITE_BASE: /Tabulith-GSM/
+          VITE_BASE: /tabulith-gsm/
         run: npm run build
 
       - name: Pages yapılandırması

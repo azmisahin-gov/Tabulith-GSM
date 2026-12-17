@@ -2,7 +2,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-const base = process.env["VITE_BASE"] ?? "/Tabulith-GSM/";
+const base = process.env["VITE_BASE"] ?? "/tabulith-gsm/";
 
 export default defineConfig({
   base,
@@ -48,7 +48,7 @@ export default defineConfig({
         globPatterns: ["**/*.{js,mjs,css,html,svg,png,ico,webmanifest,json,pfb,ttf,woff2}"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: "index.html",
-        navigateFallbackDenylist: [/^\/Tabulith-GSM\/pdfjs\//],
+        navigateFallbackDenylist: [/^\/tabulith-gsm\/pdfjs\//],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: false,

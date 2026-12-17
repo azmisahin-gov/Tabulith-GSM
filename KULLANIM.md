@@ -2,7 +2,7 @@
 
 Bu rehber, uygulamayı bilirkişi incelemesi için kullanan kişiyi adım adım yönlendirir.
 
-Uygulama: `https://azmisahin-gov.github.io/Tabulith-GSM/`
+Uygulama: `https://azmisahin-gov.github.io/tabulith-gsm/`
 
 > Uygulama bir rapor **taslağı** üretir. Kayıtların doğruluğunu, incelemenin kapsamını,
 > değerlendirmeyi ve raporu imzalamayı bilirkişi üstlenir.

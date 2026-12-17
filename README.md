@@ -10,7 +10,7 @@ Uygulama **sunucusuzdur**: dosyalar hiçbir sunucuya yüklenmez, harici bir yapa
 analitik servisi kullanılmaz. Bütün okuma, analiz ve rapor üretimi tarayıcıda, Web Worker
 içinde yapılır.
 
-- Yayın adresi: `https://azmisahin-gov.github.io/Tabulith-GSM/`
+- Yayın adresi: `https://azmisahin-gov.github.io/tabulith-gsm/`
 - Bu depo yalnızca uygulamanın statik kodunu barındırır.
 
 ## Ne yapar?
@@ -154,16 +154,16 @@ Gereksinim: Node.js 20.19+ (CI'da 22).
 ```bash
 npm install          # preinstall: SDK paketlerini indirir ve SHA-256 ile doğrular
 npm run dev          # geliştirme sunucusu
-npm run build        # tip denetimi + üretim derlemesi (base: /Tabulith-GSM/)
+npm run build        # tip denetimi + üretim derlemesi (base: /tabulith-gsm/)
 npm run preview      # derlenmiş uygulamayı yerelde açar
 npm run sdk:verify   # vendor paketlerini yeniden doğrular
 ```
 
-Yayın için `VITE_BASE` değişkeni kullanılır (varsayılan `/Tabulith-GSM/`).
+Yayın için `VITE_BASE` değişkeni kullanılır (varsayılan `/tabulith-gsm/`).
 
 ### Yayın (GitHub Pages)
 
-Yayın **canlıdır**: `https://azmisahin-gov.github.io/Tabulith-GSM/`
+Yayın **canlıdır**: `https://azmisahin-gov.github.io/tabulith-gsm/`
 
 `.github/workflows/deploy.yml` her `main` gönderiminde testleri çalıştırır, proje yolu için
 derler ve Pages'e dağıtır; elle çalıştırma (`workflow_dispatch`) da desteklenir.

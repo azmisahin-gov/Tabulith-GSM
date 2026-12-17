@@ -75,7 +75,7 @@ describe("Gizlilik ve ağ güvenliği (kaynak taraması)", () => {
 
   it("Service Worker yalnız uygulama kabuğunu önbelleğe alır ve kendi ad alanını kullanır", () => {
     const vite = sourceOf(join(ROOT, "vite.config.ts"));
-    expect(vite).toContain('base = process.env["VITE_BASE"] ?? "/Tabulith-GSM/"');
+    expect(vite).toContain('base = process.env["VITE_BASE"] ?? "/tabulith-gsm/"');
     expect(vite).toContain('start_url: "."');
     expect(vite).toContain('scope: "."');
     expect(vite).toContain('cacheId: "tabulith-gsm"');

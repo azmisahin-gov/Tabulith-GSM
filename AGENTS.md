@@ -12,7 +12,7 @@ Turkcell PDF ve Vodafone XLSX GSM dökümlerini tarayıcıda inceleyip bilirkiş
 ```bash
 npm install        # preinstall: SDK paketlerini indirir + SHA-256 doğrular
 npm run dev        # geliştirme
-npm run build      # tsc --noEmit + vite build (base /Tabulith-GSM/)
+npm run build      # tsc --noEmit + vite build (base /tabulith-gsm/)
 npm test           # vitest (sentetik fixture'lar, gerçek SDK adaptörleri)
 npm run lint       # eslint
 npm run typecheck  # tsc --noEmit
